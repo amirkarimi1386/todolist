@@ -1,0 +1,4587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - Your Personal Task Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- EmailJS SDK -->
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #FFFFFF;
+            --bg-secondary: #F8F9FA;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --lavender: #C9C7F4;
+            --mint: #B8E3C0;
+            --peach: #FDD6C1;
+            --beige: #F5E1C8;
+            --success: #7BC47F;
+            --error: #F28B82;
+            --warning: #FBC687;
+            --border-radius: 16px;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+            --shadow-hover: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #1a1a1a;
+            --bg-secondary: #2d2d2d;
+            --text-primary: #f0f0f0;
+            --text-secondary: #b0b0b0;
+        }
+
+        [data-contrast="high"] {
+            --bg-primary: #FFFFFF;
+            --bg-secondary: #FFFFFF;
+            --text-primary: #000000;
+            --text-secondary: #000000;
+            --lavender: #CCCCFF;
+            --mint: #99FF99;
+            --peach: #FFCC99;
+            --beige: #FFFFCC;
+            --success: #00AA00;
+            --error: #CC0000;
+            --warning: #FF9900;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.5;
+            font-size: 16px;
+            transition: var(--transition);
+        }
+
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 250px;
+            background-color: var(--bg-secondary);
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        @media (min-width: 769px) {
+            .sidebar {
+                display: flex;
+            }
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 16px;
+            border-radius: var(--border-radius);
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-secondary);
+        }
+
+        .nav-item:hover {
+            background-color: var(--lavender);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background-color: var(--lavender);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            width: 24px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding-bottom: 80px;
+        }
+
+        @media (min-width: 769px) {
+            .main-content {
+                padding-bottom: 20px;
+            }
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .notification-bell {
+            position: relative;
+            cursor: pointer;
+            font-size: 20px;
+            color: var(--text-secondary);
+            padding: 8px;
+            border-radius: var(--border-radius);
+            transition: var(--transition);
+        }
+
+        .notification-bell:hover {
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+        }
+
+        .notification-badge {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background-color: var(--error);
+            color: white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            transform: translate(25%, -25%);
+        }
+
+        .profile-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background-color: var(--lavender);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .profile-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background-color: var(--bg-primary);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-hover);
+            padding: 0;
+            min-width: 320px;
+            max-width: 400px;
+            z-index: 100;
+            display: none;
+            border: 1px solid var(--bg-secondary);
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .dropdown.show {
+            display: block;
+            animation: slideDown 0.3s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .dropdown-header {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--bg-secondary);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .dropdown-item {
+            padding: 12px 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .dropdown-item:hover {
+            background-color: var(--bg-secondary);
+        }
+
+        .dropdown-item:last-child {
+            border-bottom: none;
+        }
+
+        .notification-item {
+            padding: 12px 20px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            transition: var(--transition);
+        }
+
+        .notification-item:hover {
+            background-color: var(--bg-secondary);
+        }
+
+        .notification-item.unread {
+            background-color: rgba(201, 199, 244, 0.1);
+        }
+
+        .notification-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-top: 6px;
+            flex-shrink: 0;
+        }
+
+        .notification-dot.reminder { background-color: var(--warning); }
+        .notification-dot.overdue { background-color: var(--error); }
+        .notification-dot.success { background-color: var(--success); }
+        .notification-dot.info { background-color: var(--lavender); }
+        .notification-dot.due { background-color: var(--error); }
+
+        .notification-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .notification-title {
+            font-weight: 600;
+            margin-bottom: 2px;
+            line-height: 1.3;
+        }
+
+        .notification-message {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            margin-bottom: 4px;
+        }
+
+        .notification-time {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+
+        .dropdown-footer {
+            padding: 12px 20px;
+            border-top: 1px solid var(--bg-secondary);
+            text-align: center;
+        }
+
+        .clear-all-notifications {
+            background: none;
+            border: none;
+            color: var(--error);
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .clear-all-notifications:hover {
+            color: var(--text-primary);
+        }
+
+        /* Enhanced: Limit notification dropdown height to 20% of viewport */
+        #notification-dropdown {
+            max-height: 40vh;
+            overflow-y: auto;
+        }
+
+        #notification-dropdown::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #notification-dropdown::-webkit-scrollbar-track {
+            background: var(--bg-secondary);
+        }
+
+        #notification-dropdown::-webkit-scrollbar-thumb {
+            background: var(--text-secondary);
+            border-radius: 3px;
+        }
+
+        #notification-dropdown::-webkit-scrollbar-thumb:hover {
+            background: var(--text-primary);
+        }
+
+        /* Mobile Navigation */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background-color: var(--bg-secondary);
+            display: flex;
+            justify-content: space-around;
+            padding: 15px 0;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+            z-index: 100;
+        }
+
+        @media (min-width: 769px) {
+            .mobile-nav {
+                display: none;
+            }
+        }
+
+        .mobile-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: var(--transition);
+            flex: 1;
+        }
+
+        .mobile-nav-item.active {
+            color: var(--text-primary);
+        }
+
+        .mobile-nav-item i {
+            font-size: 20px;
+        }
+
+        .mobile-nav-item span {
+            font-size: 12px;
+        }
+
+        /* Compact Mobile Navigation */
+        .mobile-nav.compact {
+            padding: 10px 0;
+        }
+
+        .mobile-nav.compact .mobile-nav-item {
+            flex-direction: row;
+            gap: 0;
+        }
+
+        .mobile-nav.compact .mobile-nav-item span {
+            display: none;
+        }
+
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 90px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: var(--mint);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: var(--shadow-hover);
+            cursor: pointer;
+            transition: var(--transition);
+            z-index: 50;
+        }
+
+        @media (min-width: 769px) {
+            .fab {
+                bottom: 30px;
+                right: 30px;
+                left: auto;
+                transform: none;
+            }
+        }
+
+        .fab:hover {
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        /* Cards */
+        .card {
+            background-color: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            margin-bottom: 20px;
+        }
+
+        .card:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+        }
+
+        .stat-info h3 {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-info p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Task List */
+        .task-list {
+            margin-top: 20px;
+        }
+
+        .task-item {
+            background-color: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .task-item:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        .task-item.completed {
+            opacity: 0.7;
+        }
+
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+        }
+
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid var(--text-secondary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .task-checkbox.checked {
+            background-color: var(--success);
+            border-color: var(--success);
+        }
+
+        .task-checkbox.checked i {
+            color: white;
+            font-size: 14px;
+        }
+
+        .task-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .task-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: -webkit-box;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            /* Enhanced: Text truncation for long task titles */
+            -webkit-line-clamp: 2;
+            text-overflow: ellipsis;
+            line-height: 1.4;
+            max-height: 2.8em;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .task-category {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .priority-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .priority-low {
+            background-color: var(--success);
+        }
+
+        .priority-medium {
+            background-color: var(--warning);
+        }
+
+        .priority-high {
+            background-color: var(--error);
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .task-action-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            color: var(--text-secondary);
+        }
+
+        .task-action-btn:hover {
+            background-color: var(--bg-primary);
+        }
+
+        /* Calendar */
+        .calendar-container {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+        }
+
+        .calendar {
+            flex: 1;
+            background-color: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-nav {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* UPDATED: Enhanced calendar navigation buttons with dark mode support */
+        .calendar-nav button {
+            background-color: var(--bg-primary);
+            border: 2px solid var(--text-secondary);
+            border-radius: var(--border-radius);
+            min-width: 40px;
+            height: 40px;
+            padding: 0 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 700;
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-primary);
+            box-shadow: var(--shadow);
+        }
+
+        .calendar-nav button:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .calendar-nav button:focus {
+            outline: none;
+            border-color: var(--lavender);
+            box-shadow: 0 0 0 3px var(--bg-primary);
+        }
+
+        /* Light mode button colors */
+        .calendar-nav button:hover {
+            background-color: var(--lavender);
+            border-color: var(--lavender);
+        }
+
+
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .calendar-day-header {
+            text-align: center;
+            font-weight: 600;
+            padding: 10px 0;
+            color: var(--text-secondary);
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .calendar-day:hover:not(.disabled) {
+            background-color: var(--lavender);
+        }
+
+        .calendar-day.today {
+            background-color: var(--mint);
+            font-weight: 700;
+        }
+
+        .calendar-day.disabled {
+            color: var(--text-secondary);
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .calendar-day.selected {
+            background-color: var(--peach);
+            font-weight: 700;
+        }
+
+        .task-dots {
+            display: flex;
+            gap: 2px;
+            margin-top: 5px;
+        }
+
+        .task-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .calendar-side-panel {
+            width: 300px;
+            background-color: var(--bg-secondary);
+            border-radius: var(--border-radius);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        .calendar-side-panel.active {
+            display: block;
+        }
+
+        /* Enhanced: Text truncation for calendar tasks */
+        .calendar-tasks .task-title {
+            -webkit-line-clamp: 1;
+            max-height: 1.4em;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border-radius: var(--border-radius);
+            border: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background-color: var(--mint);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #a8d9b0;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--text-secondary);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--lavender);
+        }
+
+        .btn-danger {
+            background-color: var(--error);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #e57373;
+        }
+
+        /* Custom Dropdown Component */
+        .custom-dropdown {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .custom-dropdown-trigger {
+            width: 100%;
+            padding: 12px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--text-secondary);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .custom-dropdown-trigger:hover {
+            border-color: var(--lavender);
+        }
+
+        .custom-dropdown-trigger:focus {
+            outline: none;
+            border-color: var(--lavender);
+            box-shadow: 0 0 0 3px rgba(201, 199, 244, 0.3);
+        }
+
+        .custom-dropdown-trigger i {
+            transition: transform 0.3s ease;
+        }
+
+        .custom-dropdown.open .custom-dropdown-trigger i {
+            transform: rotate(180deg);
+        }
+
+        .custom-dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--text-secondary);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-hover);
+            z-index: 1000;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 4px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+        }
+
+        .custom-dropdown.open .custom-dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .custom-dropdown-option {
+            padding: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-bottom: 1px solid var(--bg-secondary);
+        }
+
+        .custom-dropdown-option:last-child {
+            border-bottom: none;
+        }
+
+        .custom-dropdown-option:hover {
+            background-color: var(--bg-secondary);
+        }
+
+        .custom-dropdown-option.selected {
+            background-color: var(--lavender);
+            font-weight: 600;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: var(--transition);
+        }
+
+        .modal.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background-color: var(--bg-primary);
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-hover);
+            transform: scale(0.9);
+            transition: var(--transition);
+        }
+
+        .modal.active .modal-content {
+            transform: scale(1);
+        }
+
+        .modal-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--bg-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            transition: var(--transition);
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 15px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+            margin-bottom: 20px;
+        }
+
+        /* UPDATED: Ensure dropdowns in form-row take 50% width each */
+        .form-row .form-group .custom-dropdown {
+            width: 100%;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 12px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--text-secondary);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: inherit;
+            transition: var(--transition);
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--lavender);
+            box-shadow: 0 0 0 3px rgba(201, 199, 244, 0.3);
+        }
+
+        .form-input.error, .form-select.error, .form-textarea.error {
+            border-color: var(--error);
+        }
+
+        .form-error {
+            color: var(--error);
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        /* ENHANCED: Custom Date and Time Inputs with proper responsive alignment */
+        .custom-date-input,
+        .custom-time-input {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .custom-date-input input,
+        .custom-time-input input {
+            width: 100%;
+            padding: 12px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--text-secondary);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            transition: var(--transition);
+            appearance: none;
+            -webkit-appearance: none;
+        }
+
+
+
+
+        .custom-date-input:hover input,
+        .custom-time-input:hover input {
+            border-color: var(--lavender);
+        }
+
+
+        .custom-date-input input:focus,
+        .custom-time-input input:focus {
+            outline: none;
+            border-color: var(--lavender);
+            box-shadow: 0 0 0 3px rgba(201, 199, 244, 0.3);
+        }
+
+
+
+        /* Ensure proper alignment across all screen sizes */
+        @media (max-width: 480px) {
+            .custom-date-input input,
+            .custom-time-input input {
+                padding: 10px 40px 10px 10px;
+                font-size: 14px;
+            }
+
+        }
+
+        .modal-footer {
+            padding: 20px;
+            border-top: 1px solid var(--bg-secondary);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        /* Profile Page */
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .profile-avatar-large {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background-color: var(--lavender);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 36px;
+            font-weight: 700;
+            position: relative;
+            overflow: visible;
+        }
+
+        .profile-avatar-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+        }
+
+        .avatar-upload {
+            position: absolute;
+            bottom: -5px;
+            right: -5px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background-color: var(--mint);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow);
+            color: white;
+            border: 2px solid var(--bg-primary);
+        }
+
+        .profile-info h2 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .profile-info p {
+            color: var(--text-secondary);
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .profile-preferences {
+            margin-bottom: 30px;
+        }
+
+        .preference-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--bg-secondary);
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 50px;
+            height: 26px;
+            background-color: var(--bg-secondary);
+            border-radius: 13px;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            border: 2px solid var(--text-secondary);
+        }
+
+        .toggle-switch.active {
+            background-color: var(--mint);
+        }
+
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: -2px;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            border-radius: 50%;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            border: 2px solid var(--text-secondary);
+        }
+
+        .toggle-switch.active::after {
+            transform: translateX(24px);
+        }
+
+        /* Settings Page */
+        .settings-section {
+            margin-bottom: 30px;
+        }
+
+        .settings-section h2 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--bg-secondary);
+        }
+
+        .setting-option {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--bg-secondary);
+        }
+
+        .setting-info h3 {
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .setting-info p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .setting-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        .radio-option input[type="radio"] {
+            cursor: pointer;
+        }
+
+        /* Progress Tracker */
+        .progress-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 30px 0;
+        }
+
+        .progress-circle {
+            position: relative;
+            width: 150px;
+            height: 150px;
+        }
+
+        .progress-circle svg {
+            transform: rotate(-90deg);
+        }
+
+        .progress-circle-bg {
+            fill: none;
+            stroke: var(--bg-secondary);
+            stroke-width: 10;
+        }
+
+        .progress-circle-fill {
+            fill: none;
+            stroke: var(--mint);
+            stroke-width: 10;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 1s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        /* Search and Filters */
+        .search-container {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 20px 12px 50px;
+            border-radius: var(--border-radius);
+            border: 1px solid var(--text-secondary);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: var(--transition);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--lavender);
+            box-shadow: 0 0 0 3px rgba(201, 199, 244, 0.3);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid var(--bg-secondary);
+        }
+
+        .tab {
+            padding: 12px 20px;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--text-secondary);
+            border-bottom: 3px solid transparent;
+            transition: var(--transition);
+        }
+
+        .tab.active {
+            color: var(--text-primary);
+            border-bottom-color: var(--mint);
+        }
+
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        /* Hide original select elements */
+        .filter-select,
+        .form-select {
+            display: none;
+        }
+
+        /* Empty State */
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 64px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .empty-state h3 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        /* Loading State */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--bg-secondary);
+            border-top-color: var(--mint);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Toast Notification */
+        .toast-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 16px 20px;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-hover);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            z-index: 1001;
+            min-width: 300px;
+            max-width: 500px;
+            transform: translateX(120%);
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0.95;
+            backdrop-filter: blur(10px);
+        }
+
+        .toast-notification.show {
+            transform: translateX(0);
+        }
+
+        .toast-notification.success {
+            background-color: var(--success);
+            color: white;
+        }
+
+        .toast-notification.error {
+            background-color: var(--error);
+            color: white;
+        }
+
+        .toast-notification.warning {
+            background-color: var(--warning);
+            color: white;
+        }
+
+        .toast-notification.info {
+            background-color: var(--lavender);
+            color: white;
+        }
+
+        .toast-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        .toast-content {
+            flex: 1;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px;
+            border-radius: 4px;
+            transition: var(--transition);
+            flex-shrink: 0;
+        }
+
+        .toast-close:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Contact Form Loading State */
+        .form-loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .btn-loading {
+            position: relative;
+            color: transparent !important;
+        }
+
+        .btn-loading::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 16px;
+            height: 16px;
+            margin: -8px 0 0 -8px;
+            border: 2px solid currentColor;
+            border-radius: 50%;
+            border-right-color: transparent;
+            animation: spin 1s linear infinite;
+        }
+
+        /* Drag and Drop */
+        .dragging {
+            opacity: 0.5;
+        }
+
+        .drag-over {
+            background-color: var(--lavender);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .calendar-container {
+                flex-direction: column;
+            }
+            
+            .calendar-side-panel {
+                width: 100%;
+            }
+
+            .dropdown {
+                min-width: 280px;
+                max-width: 90vw;
+                right: -20px;
+            }
+        }
+
+        /* High Contrast Mode */
+        [data-contrast="high"] .card,
+        [data-contrast="high"] .stat-card,
+        [data-contrast="high"] .task-item,
+        [data-contrast="high"] .calendar,
+        [data-contrast="high"] .calendar-side-panel,
+        [data-contrast="high"] .modal-content {
+            border: 2px solid var(--text-primary);
+        }
+
+        /* Focus styles for accessibility */
+        button:focus,
+        input:focus,
+        select:focus,
+        textarea:focus,
+        [tabindex]:focus {
+            outline: 2px solid var(--text-primary);
+            outline-offset: 2px;
+        }
+
+        /* Skip to content link for screen readers */
+        .skip-link {
+            position: absolute;
+            top: -40px;
+            left: 0;
+            background: var(--text-primary);
+            color: var(--bg-primary);
+            padding: 8px;
+            z-index: 100;
+            border-radius: 0 0 var(--border-radius) 0;
+        }
+
+        .skip-link:focus {
+            top: 0;
+        }
+
+        /* ARIA live region for screen readers */
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+    </style>
+</head>
+<body>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    
+    <!-- ARIA live region for notifications -->
+    <div id="aria-live-notifications" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    
+    <!-- Main App -->
+    <div id="app" class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" role="navigation" aria-label="Main navigation">
+            <div class="logo">
+                <i class="fas fa-tasks"></i>
+                <span>TaskFlow</span>
+            </div>
+            <div class="nav-item active" data-page="dashboard" tabindex="0" role="button" aria-label="Dashboard">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </div>
+            <div class="nav-item" data-page="tasks" tabindex="0" role="button" aria-label="Tasks">
+                <i class="fas fa-list-check"></i>
+                <span>Tasks</span>
+            </div>
+            <div class="nav-item" data-page="calendar" tabindex="0" role="button" aria-label="Calendar">
+                <i class="fas fa-calendar-days"></i>
+                <span>Calendar</span>
+            </div>
+            <div class="nav-item" data-page="profile" tabindex="0" role="button" aria-label="Profile">
+                <i class="fas fa-user"></i>
+                <span>Profile</span>
+            </div>
+            <div class="nav-item" data-page="settings" tabindex="0" role="button" aria-label="Settings">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content" id="main-content">
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page">
+                <div class="header">
+                    <div>
+                        <h1 id="greeting">Good Morning, User</h1>
+                        <p id="current-date" class="text-secondary"></p>
+                    </div>
+                    <div class="header-actions">
+                        <div class="notification-bell" id="notification-bell" tabindex="0" role="button" aria-label="Notifications" aria-expanded="false">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-badge" id="notification-count" style="display: none;">0</span>
+                            <div class="dropdown" id="notification-dropdown" role="menu">
+                                <div class="dropdown-header">
+                                    Notifications
+                                </div>
+                                <div id="notification-list">
+                                    <!-- Notifications will be dynamically added here -->
+                                </div>
+                                <div class="dropdown-footer">
+                                    <button class="clear-all-notifications" id="clear-all-notifications">
+                                        Clear all notifications
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="profile-avatar" tabindex="0" role="button" aria-label="User profile" aria-expanded="false" id="profile-avatar">
+                            <span id="profile-initials">U</span>
+                            <div class="dropdown" id="profile-dropdown">
+                                <div class="dropdown-item" data-page="profile">
+                                    <i class="fas fa-user"></i>
+                                    <span>Profile</span>
+                                </div>
+                                <div class="dropdown-item" data-page="settings">
+                                    <i class="fas fa-cog"></i>
+                                    <span>Settings</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: var(--lavender);">
+                            <i class="fas fa-calendar-plus"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="planned-count">5</h3>
+                            <p>Planned</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: var(--mint);">
+                            <i class="fas fa-calendar-day"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="today-count">3</h3>
+                            <p>Today</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: var(--peach);">
+                            <i class="fas fa-calendar-times"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="overdue-count">1</h3>
+                            <p>Overdue</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: var(--beige);">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="completed-count">12</h3>
+                            <p>Completed</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-circle">
+                        <svg width="150" height="150">
+                            <circle class="progress-circle-bg" cx="75" cy="75" r="65"></circle>
+                            <circle class="progress-circle-fill" cx="75" cy="75" r="65" 
+                                    stroke-dasharray="408.4" 
+                                    stroke-dashoffset="204.2"></circle>
+                        </svg>
+                        <div class="progress-text">50%</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h2 style="margin-bottom: 20px;">Today's Tasks</h2>
+                    <div class="task-list" id="today-tasks">
+                        <!-- Tasks will be dynamically added here -->
+                    </div>
+                    <div class="empty-state" id="today-tasks-empty" style="display: none;">
+                        <i class="fas fa-clipboard-list empty-state-icon"></i>
+                        <h3>No tasks for today</h3>
+                        <p>Add your first task today to get started</p>
+                        <button class="btn btn-primary" id="add-first-task">
+                            <i class="fas fa-plus"></i>
+                            Add Task
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tasks Page -->
+            <div id="tasks-page" class="page" style="display: none;">
+                <div class="header">
+                    <h1>Tasks</h1>
+                </div>
+
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" class="search-input" id="task-search" placeholder="Search tasks..." aria-label="Search tasks">
+                </div>
+
+                <div class="tabs">
+                    <div class="tab active" data-filter="all">All</div>
+                    <div class="tab" data-filter="today">Today</div>
+                    <div class="tab" data-filter="overdue">Overdue</div>
+                    <div class="tab" data-filter="completed">Completed</div>
+                </div>
+
+                <div class="filters">
+                    <!-- Hidden select elements -->
+                    <select class="filter-select" id="category-filter" aria-label="Filter by category">
+                        <option value="all">All Categories</option>
+                        <option value="work">Work</option>
+                        <option value="personal">Personal</option>
+                        <option value="health">Health</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <select class="filter-select" id="sort-tasks" aria-label="Sort tasks">
+                        <option value="priority">By Priority</option>
+                        <option value="deadline">By Deadline</option>
+                        <option value="alphabetical">A-Z</option>
+                    </select>
+                    
+                    <!-- Custom dropdowns will be inserted here -->
+                </div>
+
+                <div class="task-list" id="all-tasks">
+                    <!-- Tasks will be dynamically added here -->
+                </div>
+                <div class="empty-state" id="all-tasks-empty" style="display: none;">
+                    <i class="fas fa-clipboard-list empty-state-icon"></i>
+                    <h3>No tasks found</h3>
+                    <p>Create your first task to get started</p>
+                    <button class="btn btn-primary" id="add-first-task-all">
+                        <i class="fas fa-plus"></i>
+                        Add Task
+                    </button>
+                </div>
+            </div>
+
+            <!-- Calendar Page -->
+            <div id="calendar-page" class="page" style="display: none;">
+                <div class="header">
+                    <h1>Calendar</h1>
+                </div>
+
+                <div class="calendar-container">
+                    <div class="calendar">
+                        <div class="calendar-header">
+                            <h2 id="calendar-month-year">June 2023</h2>
+                            <div class="calendar-nav">
+                                <button id="prev-month" aria-label="Previous month">
+                                    <i class="fas fa-chevron-left"></i>
+                                </button>
+                                <button id="today-btn" aria-label="Go to today">Today</button>
+                                <button id="next-month" aria-label="Next month">
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="calendar-grid" id="calendar-grid">
+                            <!-- Calendar will be dynamically generated here -->
+                        </div>
+                    </div>
+                    <div class="calendar-side-panel" id="calendar-side-panel">
+                        <h2 id="selected-date">June 15, 2023</h2>
+                        <div class="task-list" id="calendar-tasks">
+                            <!-- Tasks for selected date will be shown here -->
+                        </div>
+                        <button class="btn btn-primary" id="add-task-to-date" style="width: 100%; margin-top: 20px;">
+                            <i class="fas fa-plus"></i>
+                            Add Task
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Profile Page -->
+            <div id="profile-page" class="page" style="display: none;">
+                <div class="header">
+                    <h1>Profile</h1>
+                </div>
+
+                <div class="profile-header">
+                    <div class="profile-avatar-large" id="profile-avatar-large">
+                        <span id="profile-avatar-text">U</span>
+                        <div class="avatar-upload" id="avatar-upload">
+                            <i class="fas fa-camera"></i>
+                            <input type="file" id="avatar-input" style="display: none;" accept="image/*">
+                        </div>
+                    </div>
+                    <div class="profile-info">
+                        <h2 id="profile-name">User Name</h2>
+                        <p id="profile-bio">Task enthusiast</p>
+                    </div>
+                </div>
+
+                <div class="profile-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: var(--beige);">
+                            <i class="fas fa-check-double"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="total-completed">42</h3>
+                            <p>Tasks Completed</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: var(--mint);">
+                            <i class="fas fa-fire"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="longest-streak">7</h3>
+                            <p>Day Streak</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon" style="background-color: var(--lavender);">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 id="favorite-category">Work</h3>
+                            <p>Favorite Category</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enhanced Account Management Card -->
+                <div class="card">
+                    <h2 style="margin-bottom: 20px;">Account Management</h2>
+                    <div style="display: flex; flex-direction: column; gap: 15px;">
+                        <div class="form-group">
+                            <label class="form-label" for="profile-username">Username</label>
+                            <input type="text" id="profile-username" class="form-input" placeholder="Enter new username">
+                            <button class="btn btn-primary" id="update-username" style="margin-top: 10px;">
+                                <i class="fas fa-save"></i>
+                                Update Username
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="profile-email">Email</label>
+                            <input type="email" id="profile-email" class="form-input" placeholder="Enter new email">
+                            <button class="btn btn-primary" id="update-email" style="margin-top: 10px;">
+                                <i class="fas fa-save"></i>
+                                Update Email
+                            </button>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="profile-current-password">Current Password</label>
+                            <input type="password" id="profile-current-password" class="form-input" placeholder="Enter current password">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="profile-new-password">New Password</label>
+                            <input type="password" id="profile-new-password" class="form-input" placeholder="Enter new password">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="profile-confirm-password">Confirm Password</label>
+                            <input type="password" id="profile-confirm-password" class="form-input" placeholder="Confirm new password">
+                            <button class="btn btn-primary" id="update-password" style="margin-top: 10px;">
+                                <i class="fas fa-key"></i>
+                                Change Password
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Enhanced Settings Page -->
+            <div id="settings-page" class="page" style="display: none;">
+                <div class="header">
+                    <h1>Settings</h1>
+                </div>
+
+                <!-- Preferences -->
+                <div class="settings-section">
+                    <h2>Preferences</h2>
+                    <div class="card profile-preferences">
+                        <div class="preference-item">
+                            <div>
+                                <h3>Dark Mode</h3>
+                                <p style="color: var(--text-secondary); font-size: 14px;">Toggle dark theme</p>
+                            </div>
+                            <div class="toggle-switch" id="dark-mode-toggle"></div>
+                        </div>
+                        <div class="preference-item">
+                            <div>
+                                <h3>Notifications</h3>
+                                <p style="color: var(--text-secondary); font-size: 14px;">Enable task reminders</p>
+                            </div>
+                            <div class="toggle-switch active" id="notifications-toggle"></div>
+                        </div>
+                        <div class="preference-item">
+                            <div>
+                                <h3>High Contrast Mode</h3>
+                                <p style="color: var(--text-secondary); font-size: 14px;">Improve visibility</p>
+                            </div>
+                            <div class="toggle-switch" id="high-contrast-toggle"></div>
+                        </div>
+                        <div class="preference-item">
+                            <div>
+                                <h3>Browser Notifications</h3>
+                                <p style="color: var(--text-secondary); font-size: 14px;">Show desktop notifications</p>
+                            </div>
+                            <div class="toggle-switch active" id="browser-notifications-toggle"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="settings-notification-sound">Notification Sound</label>
+                            <select id="settings-notification-sound" class="form-select">
+                                <option value="default">Default</option>
+                                <option value="chime">Chime</option>
+                                <option value="bell">Bell</option>
+                                <option value="none">None</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Settings -->
+                <div class="settings-section">
+                    <h2>Mobile Settings</h2>
+                    <div class="card profile-preferences">
+                        <div class="preference-item">
+                            <div>
+                                <h3>Floating Action Button</h3>
+                                <p style="color: var(--text-secondary); font-size: 14px;">Show/hide the floating add button on mobile</p>
+                            </div>
+                            <div class="toggle-switch active" id="fab-toggle"></div>
+                        </div>
+                        <div class="preference-item">
+                            <div>
+                                <h3>Swipe Gestures</h3>
+                                <p style="color: var(--text-secondary); font-size: 14px;">Enable swipe actions for tasks on mobile</p>
+                            </div>
+                            <div class="toggle-switch" id="swipe-toggle"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h2>Data Management</h2>
+                    <div class="card">
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <button class="btn btn-secondary" id="settings-export">
+                                <i class="fas fa-download"></i>
+                                Export Tasks
+                            </button>
+                            <label for="settings-import" class="btn btn-secondary" style="text-align: center; cursor: pointer;">
+                                <i class="fas fa-upload"></i>
+                                Import Tasks
+                            </label>
+                            <input type="file" id="settings-import" style="display: none;" accept=".json">
+                            <button class="btn btn-danger" id="settings-clear">
+                                <i class="fas fa-trash-alt"></i>
+                                Clear All Tasks
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-section">
+                    <h2>Support</h2>
+                    <div class="card">
+                        <h3 style="margin-bottom: 15px;">FAQ</h3>
+                        <div class="accordion">
+                            <div class="accordion-item">
+                                <div class="accordion-header">How do I create a new task?</div>
+                                <div class="accordion-body">Click the + button at the bottom of the screen or use the keyboard shortcut N.</div>
+                            </div>
+                            <div class="accordion-item">
+                                <div class="accordion-header">Can I set recurring tasks?</div>
+                                <div class="accordion-body">Yes, when creating or editing a task, you can set it to repeat daily, weekly, or monthly.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <h3 style="margin-bottom: 15px;">Contact Us</h3>
+                        <form id="contact-form">
+                            <div class="form-group">
+                                <label class="form-label" for="contact-name">Name</label>
+                                <input type="text" id="contact-name" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="contact-email">Email</label>
+                                <input type="email" id="contact-email" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label" for="contact-message">Message</label>
+                                <textarea id="contact-message" class="form-textarea" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-primary" id="contact-submit">
+                                <i class="fas fa-paper-plane"></i>
+                                Send Message
+                            </button>
+                        </form>
+                    </div>
+                    <div class="card">
+                        <h3>About TaskFlow</h3>
+                        <p>TaskFlow is a personal task management application designed to help you organize your daily activities efficiently.</p>
+                        <p style="margin-top: 10px;">Version: 1.2.0 - Enhanced with custom dropdowns and improved UI</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Mobile Navigation -->
+        <nav class="mobile-nav" role="navigation" aria-label="Mobile navigation">
+            <div class="mobile-nav-item active" data-page="dashboard" tabindex="0" role="button" aria-label="Dashboard">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </div>
+            <div class="mobile-nav-item" data-page="tasks" tabindex="0" role="button" aria-label="Tasks">
+                <i class="fas fa-list-check"></i>
+                <span>Tasks</span>
+            </div>
+            <div class="mobile-nav-item" data-page="calendar" tabindex="0" role="button" aria-label="Calendar">
+                <i class="fas fa-calendar-days"></i>
+                <span>Calendar</span>
+            </div>
+            <div class="mobile-nav-item" data-page="profile" tabindex="0" role="button" aria-label="Profile">
+                <i class="fas fa-user"></i>
+                <span>Profile</span>
+            </div>
+            <div class="mobile-nav-item" data-page="settings" tabindex="0" role="button" aria-label="Settings">
+                <i class="fas fa-cog"></i>
+                <span>Settings</span>
+            </div>
+        </nav>
+
+        <!-- Floating Action Button -->
+        <div class="fab" id="fab" tabindex="0" role="button" aria-label="Add new task">
+            <i class="fas fa-plus"></i>
+        </div>
+    </div>
+
+    <!-- Task Modal -->
+    <div class="modal" id="task-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modal-title">Add New Task</h2>
+                <button class="modal-close" id="modal-close" aria-label="Close modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <form id="task-form">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label" for="task-title">Title *</label>
+                        <input type="text" id="task-title" class="form-input" placeholder="Task title" required>
+                        <div class="form-error" id="task-title-error"></div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="task-description">Description</label>
+                        <textarea id="task-description" class="form-textarea" placeholder="Task description"></textarea>
+                    </div>
+                    <!-- UPDATED: Category and Priority dropdowns in same row with 50% width each -->
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="task-category">Category</label>
+                            <select id="task-category" class="form-select">
+                                <option value="work">Work</option>
+                                <option value="personal">Personal</option>
+                                <option value="health">Health</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="task-priority">Priority</label>
+                            <select id="task-priority" class="form-select">
+                                <option value="low">Low</option>
+                                <option value="medium">Medium</option>
+                                <option value="high">High</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label" for="task-date">Date</label>
+                            <div class="custom-date-input">
+                                <input type="date" id="task-date" class="form-input" required>
+                            </div>
+                            <div class="form-error" id="task-date-error"></div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="task-time">Time</label>
+                            <div class="custom-time-input">
+                                <input type="time" id="task-time" class="form-input">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="task-recurrence">Recurrence</label>
+                        <select id="task-recurrence" class="form-select">
+                            <option value="none">None</option>
+                            <option value="daily">Daily</option>
+                            <option value="weekly">Weekly</option>
+                            <option value="monthly">Monthly</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" id="task-cancel">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="task-save">Save</button>
+                    <button type="button" class="btn btn-danger" id="task-delete" style="display: none;">Delete</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal" id="confirm-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Confirm Action</h2>
+                <button class="modal-close" id="confirm-close" aria-label="Close modal">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message">Are you sure you want to perform this action?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirm-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast-notification" id="toast-notification" role="alert" aria-live="assertive">
+        <i class="fas fa-check-circle toast-icon" id="toast-icon"></i>
+        <div class="toast-content">
+            <span id="toast-message">Action completed successfully</span>
+        </div>
+        <button class="toast-close" id="toast-close" aria-label="Close notification">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <script>
+        // EmailJS Configuration
+        const EMAILJS_CONFIG = {
+            serviceId: 'service_gmail',
+            templateId: 'template_contact',
+            publicKey: 'NUmHqXWaGYI8kUJ-X'
+        };
+        
+        // Initialize EmailJS
+        (function() {
+            emailjs.init(EMAILJS_CONFIG.publicKey);
+        })();
+
+        // App State
+        const app = {
+            currentPage: 'dashboard',
+            tasks: [],
+            notifications: [],
+            reminderTimeouts: new Map(),
+            selectedTasks: new Set(),
+            editingTaskId: null,
+            calendarDate: new Date(),
+            selectedDate: null,
+            customDropdowns: new Map(),
+            user: {
+                name: 'User',
+                email: 'user@example.com',
+                avatarUrl: null,
+                preferences: {
+                    darkMode: false,
+                    notifications: true,
+                    browserNotifications: true,
+                    highContrast: false,
+                    theme: 'light',
+                    notificationSound: 'default',
+                    reminderTime: 10,
+                    mobileNav: 'standard',
+                    showFab: true,
+                    swipeGestures: false
+                }
+            }
+        };
+
+        // DOM Elements
+        const elements = {
+            app: document.getElementById('app'),
+            pages: {
+                dashboard: document.getElementById('dashboard-page'),
+                tasks: document.getElementById('tasks-page'),
+                calendar: document.getElementById('calendar-page'),
+                profile: document.getElementById('profile-page'),
+                settings: document.getElementById('settings-page')
+            },
+            navItems: document.querySelectorAll('.nav-item'),
+            mobileNavItems: document.querySelectorAll('.mobile-nav-item'),
+            fab: document.getElementById('fab'),
+            taskModal: document.getElementById('task-modal'),
+            taskForm: document.getElementById('task-form'),
+            confirmModal: document.getElementById('confirm-modal'),
+            toastNotification: document.getElementById('toast-notification'),
+            notificationBell: document.getElementById('notification-bell'),
+            notificationDropdown: document.getElementById('notification-dropdown'),
+            notificationCount: document.getElementById('notification-count'),
+            notificationList: document.getElementById('notification-list'),
+            clearAllNotifications: document.getElementById('clear-all-notifications'),
+            profileDropdown: document.getElementById('profile-dropdown'),
+            profileAvatar: document.getElementById('profile-avatar'),
+            profileInitials: document.getElementById('profile-initials'),
+            darkModeToggle: document.getElementById('dark-mode-toggle'),
+            notificationsToggle: document.getElementById('notifications-toggle'),
+            browserNotificationsToggle: document.getElementById('browser-notifications-toggle'),
+            settingsNotificationsToggle: document.getElementById('settings-notifications-toggle'),
+            settingsBrowserNotificationsToggle: document.getElementById('settings-browser-notifications-toggle'),
+            highContrastToggle: document.getElementById('high-contrast-toggle'),
+            fabToggle: document.getElementById('fab-toggle'),
+            swipeToggle: document.getElementById('swipe-toggle'),
+            calendarGrid: document.getElementById('calendar-grid'),
+            calendarMonthYear: document.getElementById('calendar-month-year'),
+            calendarSidePanel: document.getElementById('calendar-side-panel'),
+            selectedDateEl: document.getElementById('selected-date'),
+            calendarTasks: document.getElementById('calendar-tasks'),
+            addTaskToDate: document.getElementById('add-task-to-date'),
+            prevMonth: document.getElementById('prev-month'),
+            nextMonth: document.getElementById('next-month'),
+            todayBtn: document.getElementById('today-btn'),
+            taskSearch: document.getElementById('task-search'),
+            categoryFilter: document.getElementById('category-filter'),
+            sortTasks: document.getElementById('sort-tasks'),
+            tabs: document.querySelectorAll('.tab'),
+            settingsExport: document.getElementById('settings-export'),
+            settingsImport: document.getElementById('settings-import'),
+            settingsClear: document.getElementById('settings-clear'),
+            settingsNotificationSound: document.getElementById('settings-notification-sound'),
+            ariaLiveNotifications: document.getElementById('aria-live-notifications'),
+            profileAvatarLarge: document.getElementById('profile-avatar-large'),
+            avatarUpload: document.getElementById('avatar-upload'),
+            avatarInput: document.getElementById('avatar-input'),
+            contactForm: document.getElementById('contact-form')
+        };
+
+        // Enhanced Contact Form Handler
+        async function handleContactForm(e) {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('contact-submit');
+            const form = elements.contactForm;
+            
+            // Get form data
+            const formData = {
+                name: document.getElementById('contact-name').value.trim(),
+                email: document.getElementById('contact-email').value.trim(),
+                message: document.getElementById('contact-message').value.trim()
+            };
+            
+            // Validate form fields
+            const validation = validateContactForm(formData);
+            if (!validation.isValid) {
+                showToastNotification(validation.message, 'error');
+                return;
+            }
+            
+            // Show loading state
+            form.classList.add('form-loading');
+            submitBtn.classList.add('btn-loading');
+            submitBtn.disabled = true;
+            
+            try {
+                // Prepare template parameters for EmailJS
+                const templateParams = {
+                    from_name: formData.name,
+                    from_email: formData.email,
+                    to_email: 'amirkarimi136p@gmail.com',
+                    message: formData.message,
+                    reply_to: formData.email
+                };
+                
+                // Send email using EmailJS
+                const response = await emailjs.send(
+                    'service_gmail',
+                    'template_contact',
+                    templateParams
+                );
+                
+                if (response.status === 200) {
+                    showToastNotification('Message sent successfully! We\'ll get back to you soon.', 'success');
+                    form.reset();
+                    
+                    // Clear any validation errors
+                    clearFormErrors();
+                } else {
+                    throw new Error('Failed to send message');
+                }
+                
+            } catch (error) {
+                console.error('Email sending failed:', error);
+                showToastNotification('Failed to send message. Please try again later.', 'error');
+            } finally {
+                // Remove loading state
+                form.classList.remove('form-loading');
+                submitBtn.classList.remove('btn-loading');
+                submitBtn.disabled = false;
+            }
+        }
+        
+        // Contact form validation
+        function validateContactForm(data) {
+            if (!data.name) {
+                return { isValid: false, message: 'Please enter your name' };
+            }
+            
+            if (data.name.length < 2) {
+                return { isValid: false, message: 'Name must be at least 2 characters long' };
+            }
+            
+            if (!data.email) {
+                return { isValid: false, message: 'Please enter your email address' };
+            }
+            
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (!emailRegex.test(data.email)) {
+                return { isValid: false, message: 'Please enter a valid email address' };
+            }
+            
+            if (!data.message) {
+                return { isValid: false, message: 'Please enter your message' };
+            }
+            
+            if (data.message.length < 10) {
+                return { isValid: false, message: 'Message must be at least 10 characters long' };
+            }
+            
+            if (data.message.length > 1000) {
+                return { isValid: false, message: 'Message must be less than 1000 characters' };
+            }
+            
+            return { isValid: true };
+        }
+        
+        // Clear form validation errors
+        function clearFormErrors() {
+            const errorElements = document.querySelectorAll('.form-error');
+            errorElements.forEach(el => el.textContent = '');
+            
+            const inputElements = document.querySelectorAll('.form-input, .form-textarea');
+            inputElements.forEach(el => el.classList.remove('error'));
+        }
+
+        // Custom Dropdown Component
+        class CustomDropdown {
+            constructor(selectElement, options = {}) {
+                this.selectElement = selectElement;
+                this.options = {
+                    placeholder: 'Select an option',
+                    searchable: false,
+                    ...options
+                };
+                this.isOpen = false;
+                this.selectedValue = null;
+                this.selectedOption = null;
+                this.dropdown = null;
+                this.trigger = null;
+                this.menu = null;
+                this.optionsData = [];
+                
+                this.init();
+            }
+            
+            init() {
+                this.parseOptions();
+                this.createDropdown();
+                this.bindEvents();
+                this.setInitialValue();
+            }
+            
+            parseOptions() {
+                this.optionsData = Array.from(this.selectElement.options).map(option => ({
+                    value: option.value,
+                    text: option.textContent,
+                    selected: option.selected
+                }));
+            }
+            
+            createDropdown() {
+                // Create dropdown container
+                this.dropdown = document.createElement('div');
+                this.dropdown.className = 'custom-dropdown';
+                
+                // Create trigger
+                this.trigger = document.createElement('div');
+                this.trigger.className = 'custom-dropdown-trigger';
+                this.trigger.tabIndex = 0;
+                this.trigger.innerHTML = `
+                    <span class="dropdown-text">${this.options.placeholder}</span>
+                    <i class="fas fa-chevron-down"></i>
+                `;
+                
+                // Create menu
+                this.menu = document.createElement('div');
+                this.menu.className = 'custom-dropdown-menu';
+                
+                // Populate menu
+                this.updateMenu();
+                
+                // Assemble dropdown
+                this.dropdown.appendChild(this.trigger);
+                this.dropdown.appendChild(this.menu);
+                
+                // Insert after original select
+                this.selectElement.parentNode.insertBefore(this.dropdown, this.selectElement.nextSibling);
+            }
+            
+            updateMenu() {
+                this.menu.innerHTML = '';
+                
+                this.optionsData.forEach(option => {
+                    const optionEl = document.createElement('div');
+                    optionEl.className = 'custom-dropdown-option';
+                    optionEl.textContent = option.text;
+                    optionEl.dataset.value = option.value;
+                    
+                    if (option.value === this.selectedValue) {
+                        optionEl.classList.add('selected');
+                    }
+                    
+                    this.menu.appendChild(optionEl);
+                });
+            }
+            
+            bindEvents() {
+                // Toggle dropdown
+                this.trigger.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.toggle();
+                });
+                
+                this.trigger.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        this.toggle();
+                    } else if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        this.open();
+                        this.focusNextOption();
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        this.open();
+                        this.focusPreviousOption();
+                    }
+                });
+                
+                // Option selection
+                this.menu.addEventListener('click', (e) => {
+                    if (e.target.classList.contains('custom-dropdown-option')) {
+                        this.selectOption(e.target.dataset.value);
+                        this.close();
+                    }
+                });
+                
+                // Keyboard navigation in menu
+                this.menu.addEventListener('keydown', (e) => {
+                    if (e.key === 'ArrowDown') {
+                        e.preventDefault();
+                        this.focusNextOption();
+                    } else if (e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        this.focusPreviousOption();
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        const focused = this.menu.querySelector('.custom-dropdown-option:focus');
+                        if (focused) {
+                            this.selectOption(focused.dataset.value);
+                            this.close();
+                        }
+                    } else if (e.key === 'Escape') {
+                        this.close();
+                    }
+                });
+                
+                // Close on outside click
+                document.addEventListener('click', (e) => {
+                    if (!this.dropdown.contains(e.target)) {
+                        this.close();
+                    }
+                });
+            }
+            
+            toggle() {
+                if (this.isOpen) {
+                    this.close();
+                } else {
+                    this.open();
+                }
+            }
+            
+            open() {
+                if (this.isOpen) return;
+                
+                this.isOpen = true;
+                this.dropdown.classList.add('open');
+                
+                // Close other dropdowns
+                app.customDropdowns.forEach((dropdown, element) => {
+                    if (dropdown !== this) {
+                        dropdown.close();
+                    }
+                });
+            }
+            
+            close() {
+                if (!this.isOpen) return;
+                
+                this.isOpen = false;
+                this.dropdown.classList.remove('open');
+                this.trigger.focus();
+            }
+            
+            selectOption(value) {
+                this.selectedValue = value;
+                this.selectedOption = this.optionsData.find(opt => opt.value === value);
+                
+                // Update trigger text
+                const text = this.selectedOption ? this.selectedOption.text : this.options.placeholder;
+                this.trigger.querySelector('.dropdown-text').textContent = text;
+                
+                // Update original select
+                this.selectElement.value = value;
+                
+                // Update menu
+                this.updateMenu();
+                
+                // Trigger change event
+                this.selectElement.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            
+            setInitialValue() {
+                const selectedOption = this.optionsData.find(opt => opt.selected);
+                if (selectedOption) {
+                    this.selectOption(selectedOption.value);
+                } else if (this.optionsData.length > 0) {
+                    this.selectOption(this.optionsData[0].value);
+                }
+            }
+            
+            focusNextOption() {
+                const options = this.menu.querySelectorAll('.custom-dropdown-option');
+                const focused = this.menu.querySelector('.custom-dropdown-option:focus');
+                let nextIndex = 0;
+                
+                if (focused) {
+                    const currentIndex = Array.from(options).indexOf(focused);
+                    nextIndex = (currentIndex + 1) % options.length;
+                }
+                
+                options[nextIndex].focus();
+                options[nextIndex].tabIndex = 0;
+                
+                // Remove tabindex from others
+                options.forEach((opt, i) => {
+                    if (i !== nextIndex) {
+                        opt.tabIndex = -1;
+                    }
+                });
+            }
+            
+            focusPreviousOption() {
+                const options = this.menu.querySelectorAll('.custom-dropdown-option');
+                const focused = this.menu.querySelector('.custom-dropdown-option:focus');
+                let prevIndex = options.length - 1;
+                
+                if (focused) {
+                    const currentIndex = Array.from(options).indexOf(focused);
+                    prevIndex = currentIndex > 0 ? currentIndex - 1 : options.length - 1;
+                }
+                
+                options[prevIndex].focus();
+                options[prevIndex].tabIndex = 0;
+                
+                // Remove tabindex from others
+                options.forEach((opt, i) => {
+                    if (i !== prevIndex) {
+                        opt.tabIndex = -1;
+                    }
+                });
+            }
+            
+            setValue(value) {
+                this.selectOption(value);
+            }
+            
+            getValue() {
+                return this.selectedValue;
+            }
+            
+            destroy() {
+                if (this.dropdown && this.dropdown.parentNode) {
+                    this.dropdown.parentNode.removeChild(this.dropdown);
+                }
+            }
+        }
+
+        // Initialize custom dropdowns for all select elements
+        function initializeCustomDropdowns() {
+            const selectElements = document.querySelectorAll('.filter-select, .form-select');
+            
+            selectElements.forEach(select => {
+                if (!app.customDropdowns.has(select)) {
+                    const dropdown = new CustomDropdown(select);
+                    app.customDropdowns.set(select, dropdown);
+                }
+            });
+        }
+
+        // Audio context for notification sounds (FIXED: Constant volume)
+        let audioContext = null;
+        const audioCache = new Map();
+        const FIXED_VOLUME = 0.1; // Fixed volume level
+
+        // Initialize audio context
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Play notification sound (FIXED: Constant volume)
+        async function playNotificationSound(soundType = 'default') {
+            if (soundType === 'none' || !app.user.preferences.notifications) return;
+            
+            try {
+                initAudioContext();
+                
+                const frequencies = {
+                    'default': [523.25, 659.25],
+                    'chime': [440, 554.37, 659.25],
+                    'bell': [880, 1046.5]
+                };
+                
+                const freq = frequencies[soundType] || frequencies.default;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.frequency.setValueAtTime(freq[0], audioContext.currentTime);
+                if (freq.length > 1) {
+                    oscillator.frequency.setValueAtTime(freq[1], audioContext.currentTime + 0.1);
+                }
+                
+                // FIXED: Set constant volume
+                gainNode.gain.setValueAtTime(FIXED_VOLUME, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+                
+            } catch (error) {
+                console.log('Could not play notification sound:', error);
+            }
+        }
+
+        // Notification Management
+        function generateNotificationId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        // Enhanced: Only keep reminder and due notifications
+        function addNotification(type, title, message, taskId = null) {
+            // Only allow reminder and due notifications
+            if (type !== 'reminder' && type !== 'due') {
+                return;
+            }
+
+            const notification = {
+                id: generateNotificationId(),
+                type,
+                title,
+                message,
+                time: new Date().toISOString(),
+                read: false,
+                taskId
+            };
+            
+            app.notifications.unshift(notification);
+            
+            // Keep max 20 notifications
+            if (app.notifications.length > 20) {
+                app.notifications = app.notifications.slice(0, 20);
+            }
+            
+            saveNotifications();
+            updateNotificationBell();
+            updateNotificationDropdown();
+        }
+
+        function markNotificationAsRead(notificationId) {
+            const notification = app.notifications.find(n => n.id === notificationId);
+            if (notification) {
+                notification.read = true;
+                saveNotifications();
+                updateNotificationBell();
+                updateNotificationDropdown();
+            }
+        }
+
+        function clearAllNotifications() {
+            app.notifications = [];
+            saveNotifications();
+            updateNotificationBell();
+            updateNotificationDropdown();
+            showToastNotification('All notifications cleared', 'success');
+        }
+
+        function updateNotificationBell() {
+            const unreadCount = app.notifications.filter(n => !n.read).length;
+            const badge = elements.notificationCount;
+            
+            if (unreadCount > 0) {
+                badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        function updateNotificationDropdown() {
+            const container = elements.notificationList;
+            container.innerHTML = '';
+            
+            if (app.notifications.length === 0) {
+                container.innerHTML = `
+                    <div class="notification-item">
+                        <div class="notification-content">
+                            <div class="notification-message" style="text-align: center; color: var(--text-secondary);">
+                                No notifications
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            app.notifications.slice(0, 10).forEach(notification => {
+                const item = document.createElement('div');
+                item.className = `notification-item ${notification.read ? '' : 'unread'}`;
+                
+                const timeAgo = formatTimeAgo(notification.time);
+                
+                item.innerHTML = `
+                    <div class="notification-dot ${notification.type}"></div>
+                    <div class="notification-content">
+                        <div class="notification-title">${notification.title}</div>
+                        <div class="notification-message">${notification.message}</div>
+                        <div class="notification-time">${timeAgo}</div>
+                    </div>
+                `;
+                
+                item.addEventListener('click', () => {
+                    if (!notification.read) {
+                        markNotificationAsRead(notification.id);
+                    }
+                    
+                    if (notification.taskId) {
+                        const task = app.tasks.find(t => t.id === notification.taskId);
+                        if (task) {
+                            showPage('tasks');
+                            setTimeout(() => {
+                                const taskElement = document.querySelector(`[data-id="${notification.taskId}"]`);
+                                if (taskElement) {
+                                    taskElement.scrollIntoView({ behavior: 'smooth' });
+                                }
+                            }, 100);
+                        }
+                    }
+                    
+                    toggleNotificationDropdown();
+                });
+                
+                container.appendChild(item);
+            });
+        }
+
+        function formatTimeAgo(timestamp) {
+            const now = new Date();
+            const time = new Date(timestamp);
+            const diffInMinutes = Math.floor((now - time) / (1000 * 60));
+            
+            if (diffInMinutes < 1) return 'Just now';
+            if (diffInMinutes < 60) return `${diffInMinutes}m ago`;
+            if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h ago`;
+            return time.toLocaleDateString();
+        }
+
+        function toggleNotificationDropdown() {
+            const dropdown = elements.notificationDropdown;
+            const bell = elements.notificationBell;
+            const isOpen = dropdown.classList.contains('show');
+            
+            if (isOpen) {
+                dropdown.classList.remove('show');
+                bell.setAttribute('aria-expanded', 'false');
+            } else {
+                dropdown.classList.add('show');
+                bell.setAttribute('aria-expanded', 'true');
+                setTimeout(() => {
+                    const visibleNotifications = app.notifications.slice(0, 10).filter(n => !n.read);
+                    visibleNotifications.forEach(n => markNotificationAsRead(n.id));
+                }, 2000);
+            }
+        }
+
+        // Toast Notification System
+        let toastTimeout = null;
+
+        function showToastNotification(message, type = 'success', duration = 5000) {
+            const toast = elements.toastNotification;
+            const icon = document.getElementById('toast-icon');
+            const messageEl = document.getElementById('toast-message');
+            
+            if (toastTimeout) {
+                clearTimeout(toastTimeout);
+            }
+            
+            messageEl.textContent = message;
+            
+            toast.className = `toast-notification ${type}`;
+            
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle toast-icon';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-exclamation-circle toast-icon';
+            } else if (type === 'warning') {
+                icon.className = 'fas fa-exclamation-triangle toast-icon';
+            } else if (type === 'info') {
+                icon.className = 'fas fa-info-circle toast-icon';
+            }
+            
+            requestAnimationFrame(() => {
+                toast.classList.add('show');
+            });
+            
+            playNotificationSound(app.user.preferences.notificationSound);
+            
+            elements.ariaLiveNotifications.textContent = message;
+            
+            toastTimeout = setTimeout(() => {
+                hideToastNotification();
+            }, duration);
+            
+            toast.onmouseenter = () => {
+                if (toastTimeout) {
+                    clearTimeout(toastTimeout);
+                    toastTimeout = null;
+                }
+            };
+            
+            toast.onmouseleave = () => {
+                toastTimeout = setTimeout(() => {
+                    hideToastNotification();
+                }, 2000);
+            };
+        }
+
+        function hideToastNotification() {
+            const toast = elements.toastNotification;
+            toast.classList.remove('show');
+            
+            if (toastTimeout) {
+                clearTimeout(toastTimeout);
+                toastTimeout = null;
+            }
+        }
+
+        // Browser Notification System
+        async function requestNotificationPermission() {
+            if (!('Notification' in window)) {
+                console.log('This browser does not support notifications');
+                return false;
+            }
+            
+            if (Notification.permission === 'granted') {
+                return true;
+            }
+            
+            if (Notification.permission === 'denied') {
+                return false;
+            }
+            
+            const permission = await Notification.requestPermission();
+            return permission === 'granted';
+        }
+
+        function showBrowserNotification(title, body, taskId = null) {
+            if (!app.user.preferences.browserNotifications || !('Notification' in window)) {
+                return;
+            }
+            
+            if (Notification.permission !== 'granted') {
+                return;
+            }
+            
+            const notification = new Notification(title, {
+                body: body,
+                icon: 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjQiIGhlaWdodD0iNjQiIHZpZXdCb3g9IjAgMCA2NCA2NCIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTYiIGZpbGw9IiNDOUM3RjQiLz4KPHN2ZyB4PSIxNiIgeT0iMTYiIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCI+CjxwYXRoIGQ9Ik05IDEyaDZtLTMtM3Y2Ii8+CjxyZWN0IHg9IjMiIHk9IjMiIHdpZHRoPSIxOCIgaGVpZ2h0PSIxOCIgcng9IjIiIHJ5PSIyIi8+Cjwvc3ZnPgo8L3N2Zz4=',
+                tag: taskId || 'taskflow-notification',
+                requireInteraction: false,
+                silent: true
+            });
+            
+            notification.onclick = function(event) {
+                event.preventDefault();
+                window.focus();
+                
+                if (taskId) {
+                    const task = app.tasks.find(t => t.id === taskId);
+                    if (task) {
+                        showPage('tasks');
+                        setTimeout(() => {
+                            const taskElement = document.querySelector(`[data-id="${taskId}"]`);
+                            if (taskElement) {
+                                taskElement.scrollIntoView({ behavior: 'smooth' });
+                            }
+                        }, 100);
+                    }
+                }
+                
+                notification.close();
+            };
+            
+            setTimeout(() => {
+                notification.close();
+            }, 10000);
+        }
+
+        // Enhanced Task Reminder System
+        function scheduleTaskReminder(task) {
+            if (!task.date || !task.time || task.completed) return;
+            
+            const taskDateTime = new Date(`${task.date}T${task.time}`);
+            const now = Date.now();
+            
+            cancelTaskReminder(task.id);
+            
+            const timeoutIds = [];
+            
+            // Schedule 30-minute warning
+            const thirtyMinuteWarning = taskDateTime.getTime() - (30 * 60 * 1000);
+            if (thirtyMinuteWarning > now) {
+                const timeoutId = setTimeout(() => {
+                    if (!task.completed) {
+                        const reminderMessage = `"${task.title}" is due in 30 minutes (${task.time})`;
+                        
+                        addNotification('reminder', 'Task Reminder - 30 minutes', reminderMessage, task.id);
+                        showToastNotification(reminderMessage, 'warning', 8000);
+                        showBrowserNotification('TaskFlow - Task Reminder', reminderMessage, task.id);
+                    }
+                }, thirtyMinuteWarning - now);
+                
+                timeoutIds.push(timeoutId);
+            }
+            
+            // Schedule due time notification
+            if (taskDateTime.getTime() > now) {
+                const timeoutId = setTimeout(() => {
+                    if (!task.completed) {
+                        const dueMessage = `"${task.title}" is due now!`;
+                        
+                        addNotification('due', 'Task Due Now', dueMessage, task.id);
+                        showToastNotification(dueMessage, 'error', 10000);
+                        showBrowserNotification('TaskFlow - Task Due', dueMessage, task.id);
+                    }
+                }, taskDateTime.getTime() - now);
+                
+                timeoutIds.push(timeoutId);
+            }
+            
+            if (timeoutIds.length > 0) {
+                app.reminderTimeouts.set(task.id, timeoutIds);
+            }
+        }
+
+        function cancelTaskReminder(taskId) {
+            const timeoutIds = app.reminderTimeouts.get(taskId);
+            if (timeoutIds) {
+                timeoutIds.forEach(timeoutId => clearTimeout(timeoutId));
+                app.reminderTimeouts.delete(taskId);
+            }
+        }
+
+        function rescheduleAllReminders() {
+            app.reminderTimeouts.forEach(timeoutIds => {
+                timeoutIds.forEach(timeoutId => clearTimeout(timeoutId));
+            });
+            app.reminderTimeouts.clear();
+            
+            const now = new Date();
+            const today = formatDate(now);
+            
+            app.tasks.forEach(task => {
+                if (!task.completed && task.date >= today) {
+                    scheduleTaskReminder(task);
+                }
+            });
+        }
+
+        // Data persistence
+        function loadNotifications() {
+            const saved = localStorage.getItem('taskflow-notifications');
+            if (saved) {
+                app.notifications = JSON.parse(saved);
+                // Enhanced: Filter to only keep reminder and due notifications
+                app.notifications = app.notifications.filter(n => n.type === 'reminder' || n.type === 'due');
+            }
+        }
+
+        function saveNotifications() {
+            localStorage.setItem('taskflow-notifications', JSON.stringify(app.notifications));
+        }
+
+        // Profile Image Management
+        function updateProfileImage(imageUrl) {
+            app.user.avatarUrl = imageUrl;
+            
+            // Update small avatar
+            const profileAvatar = elements.profileAvatar;
+            if (imageUrl) {
+                profileAvatar.innerHTML = `<img src="${imageUrl}" alt="Profile Avatar">`;
+            } else {
+                profileAvatar.innerHTML = `<span id="profile-initials">${app.user.name.charAt(0).toUpperCase()}</span>`;
+            }
+            
+            // Update large avatar
+            const profileAvatarLarge = elements.profileAvatarLarge;
+            if (imageUrl) {
+                profileAvatarLarge.innerHTML = `
+                    <img src="${imageUrl}" alt="Profile Avatar">
+                    <div class="avatar-upload" id="avatar-upload">
+                        <i class="fas fa-camera"></i>
+                        <input type="file" id="avatar-input" style="display: none;" accept="image/*">
+                    </div>
+                `;
+            } else {
+                profileAvatarLarge.innerHTML = `
+                    <span id="profile-avatar-text">${app.user.name.charAt(0).toUpperCase()}</span>
+                    <div class="avatar-upload" id="avatar-upload">
+                        <i class="fas fa-camera"></i>
+                        <input type="file" id="avatar-input" style="display: none;" accept="image/*">
+                    </div>
+                `;
+            }
+            
+            saveUser();
+        }
+
+        // Initialize App
+        function initApp() {
+            const savedUser = localStorage.getItem('taskflow-user');
+            if (savedUser) {
+                app.user = { ...app.user, ...JSON.parse(savedUser) };
+            } else {
+                saveUser();
+            }
+            
+            loadNotifications();
+            loadTasks();
+            updateCurrentDate();
+            updateGreeting();
+            applyPreferences();
+            showPage('dashboard');
+            updateStats();
+            updateTodayTasks();
+            updateProgress();
+            generateCalendar();
+            updateNotificationBell();
+            updateNotificationDropdown();
+            rescheduleAllReminders();
+            setupEventListeners();
+            initializeCustomDropdowns();
+            
+            if (app.user.preferences.browserNotifications) {
+                requestNotificationPermission();
+            }
+            
+            document.addEventListener('click', initAudioContext, { once: true });
+            document.addEventListener('keydown', initAudioContext, { once: true });
+        }
+
+        // Setup Event Listeners
+        function setupEventListeners() {
+            // Navigation
+            elements.navItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const page = item.dataset.page;
+                    showPage(page);
+                });
+                
+                item.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        const page = item.dataset.page;
+                        showPage(page);
+                    }
+                });
+            });
+            
+            elements.mobileNavItems.forEach(item => {
+                item.addEventListener('click', () => {
+                    const page = item.dataset.page;
+                    showPage(page);
+                });
+                
+                item.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        const page = item.dataset.page;
+                        showPage(page);
+                    }
+                });
+            });
+            
+            // FAB
+            elements.fab.addEventListener('click', openTaskModal);
+            elements.fab.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openTaskModal();
+                }
+            });
+            
+            // Task Modal
+            elements.taskForm.addEventListener('submit', saveTask);
+            document.getElementById('modal-close').addEventListener('click', closeTaskModal);
+            document.getElementById('task-cancel').addEventListener('click', closeTaskModal);
+            document.getElementById('task-delete').addEventListener('click', deleteTask);
+            
+            // Confirmation Modal
+            document.getElementById('confirm-close').addEventListener('click', closeConfirmModal);
+            document.getElementById('confirm-cancel').addEventListener('click', closeConfirmModal);
+            
+            // Notification Bell
+            elements.notificationBell.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleNotificationDropdown();
+            });
+            
+            elements.notificationBell.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleNotificationDropdown();
+                }
+            });
+            
+            // Clear all notifications
+            elements.clearAllNotifications.addEventListener('click', clearAllNotifications);
+            
+            // Toast close button
+            document.getElementById('toast-close').addEventListener('click', hideToastNotification);
+            
+            // FIXED: Profile avatar click navigates to profile page
+            elements.profileAvatar.addEventListener('click', () => {
+                showPage('profile');
+                elements.profileDropdown.classList.remove('show');
+            });
+            
+            // Profile Dropdown Items
+            document.querySelectorAll('#profile-dropdown .dropdown-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const page = item.dataset.page;
+                    if (page) {
+                        showPage(page);
+                    }
+                    elements.profileDropdown.classList.remove('show');
+                });
+            });
+            
+            // Profile Image Upload
+            document.addEventListener('click', (e) => {
+                if (e.target.id === 'avatar-upload' || e.target.closest('#avatar-upload')) {
+                    const input = document.getElementById('avatar-input');
+                    if (input) {
+                        input.click();
+                    }
+                }
+            });
+            
+            document.addEventListener('change', (e) => {
+                if (e.target.id === 'avatar-input') {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            updateProfileImage(e.target.result);
+                            showToastNotification('Profile image updated', 'success');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                }
+            });
+            
+            // Profile Management
+            document.getElementById('update-username')?.addEventListener('click', () => {
+                const newUsername = document.getElementById('profile-username').value.trim();
+                if (newUsername) {
+                    app.user.name = newUsername;
+                    document.getElementById('profile-name').textContent = newUsername;
+                    document.getElementById('greeting').textContent = `Good ${getTimeOfDay()}, ${newUsername}`;
+                    updateProfileImage(app.user.avatarUrl); // Refresh avatars
+                    saveUser();
+                    showToastNotification('Username updated successfully', 'success');
+                    document.getElementById('profile-username').value = '';
+                }
+            });
+            
+            document.getElementById('update-email')?.addEventListener('click', () => {
+                const newEmail = document.getElementById('profile-email').value.trim();
+                if (newEmail && isValidEmail(newEmail)) {
+                    app.user.email = newEmail;
+                    saveUser();
+                    showToastNotification('Email updated successfully', 'success');
+                    document.getElementById('profile-email').value = '';
+                } else {
+                    showToastNotification('Please enter a valid email', 'error');
+                }
+            });
+            
+            document.getElementById('update-password')?.addEventListener('click', () => {
+                const currentPassword = document.getElementById('profile-current-password').value;
+                const newPassword = document.getElementById('profile-new-password').value;
+                const confirmPassword = document.getElementById('profile-confirm-password').value;
+                
+                if (!currentPassword || !newPassword || !confirmPassword) {
+                    showToastNotification('Please fill in all password fields', 'error');
+                    return;
+                }
+                
+                if (newPassword !== confirmPassword) {
+                    showToastNotification('New passwords do not match', 'error');
+                    return;
+                }
+                
+                if (newPassword.length < 6) {
+                    showToastNotification('Password must be at least 6 characters', 'error');
+                    return;
+                }
+                
+                // In a real app, you'd verify the current password
+                showToastNotification('Password updated successfully', 'success');
+                document.getElementById('profile-current-password').value = '';
+                document.getElementById('profile-new-password').value = '';
+                document.getElementById('profile-confirm-password').value = '';
+            });
+            
+            // Preferences - Profile Page (removed, now in Settings)
+            elements.darkModeToggle?.addEventListener('click', toggleDarkMode);
+            elements.notificationsToggle?.addEventListener('click', toggleNotifications);
+            elements.browserNotificationsToggle?.addEventListener('click', toggleBrowserNotifications);
+            elements.highContrastToggle?.addEventListener('click', toggleHighContrast);
+            
+            // Preferences - Settings Page
+            elements.settingsNotificationsToggle?.addEventListener('click', toggleNotifications);
+            elements.settingsBrowserNotificationsToggle?.addEventListener('click', toggleBrowserNotifications);
+            elements.fabToggle?.addEventListener('click', toggleFab);
+            elements.swipeToggle?.addEventListener('click', toggleSwipeGestures);
+            
+            // FIXED: Settings notification sound - removed toast and sound
+            elements.settingsNotificationSound?.addEventListener('change', (e) => {
+                app.user.preferences.notificationSound = e.target.value;
+                saveUser();
+                
+                // Update custom dropdown if exists
+                const dropdown = app.customDropdowns.get(elements.settingsNotificationSound);
+                if (dropdown) {
+                    dropdown.setValue(e.target.value);
+                }
+                
+                // REMOVED: No toast notification or sound
+            });
+            
+            // Calendar Navigation
+            elements.prevMonth.addEventListener('click', () => {
+                app.calendarDate.setMonth(app.calendarDate.getMonth() - 1);
+                generateCalendar();
+            });
+            
+            elements.nextMonth.addEventListener('click', () => {
+                app.calendarDate.setMonth(app.calendarDate.getMonth() + 1);
+                generateCalendar();
+            });
+            
+            elements.todayBtn.addEventListener('click', () => {
+                app.calendarDate = new Date();
+                generateCalendar();
+            });
+            
+            // Add Task to Date
+            elements.addTaskToDate.addEventListener('click', () => {
+                if (app.selectedDate) {
+                    openTaskModal(app.selectedDate);
+                }
+            });
+            
+            // Task Search
+            elements.taskSearch.addEventListener('input', filterTasks);
+            
+            // Category Filter
+            elements.categoryFilter.addEventListener('change', filterTasks);
+            
+            // Sort Tasks
+            elements.sortTasks.addEventListener('change', sortTasks);
+            
+            // Tabs
+            elements.tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    elements.tabs.forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    filterTasks();
+                });
+            });
+            
+            // Data Management
+            elements.settingsExport?.addEventListener('click', exportTasksData);
+            elements.settingsImport?.addEventListener('change', importTasksData);
+            elements.settingsClear?.addEventListener('click', () => {
+                showConfirmModal('Are you sure you want to clear all tasks? This action cannot be undone.', clearAllTasks);
+            });
+            
+            // Enhanced Contact Form
+            elements.contactForm?.addEventListener('submit', handleContactForm);
+            
+            // Keyboard Shortcuts
+            document.addEventListener('keydown', (e) => {
+                if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    const activeElement = document.activeElement;
+                    if (!activeElement || (activeElement.tagName !== 'INPUT' && activeElement.tagName !== 'TEXTAREA')) {
+                        e.preventDefault();
+                        openTaskModal();
+                    }
+                }
+                
+                if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    const activeElement = document.activeElement;
+                    if (!activeElement || (activeElement.tagName !== 'INPUT' && activeElement.tagName !== 'TEXTAREA')) {
+                        e.preventDefault();
+                        showPage('tasks');
+                    }
+                }
+                
+                if (e.key === 'Escape') {
+                    if (elements.taskModal.classList.contains('active')) {
+                        closeTaskModal();
+                    }
+                    if (elements.confirmModal.classList.contains('active')) {
+                        closeConfirmModal();
+                    }
+                    if (elements.notificationDropdown.classList.contains('show')) {
+                        toggleNotificationDropdown();
+                    }
+                    if (elements.profileDropdown.classList.contains('show')) {
+                        elements.profileDropdown.classList.remove('show');
+                        elements.profileAvatar.setAttribute('aria-expanded', 'false');
+                    }
+                    if (elements.toastNotification.classList.contains('show')) {
+                        hideToastNotification();
+                    }
+                }
+            });
+            
+            // Close dropdowns when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!elements.notificationBell.contains(e.target)) {
+                    elements.notificationDropdown.classList.remove('show');
+                    elements.notificationBell.setAttribute('aria-expanded', 'false');
+                }
+                
+                if (!elements.profileAvatar.contains(e.target)) {
+                    elements.profileDropdown.classList.remove('show');
+                    elements.profileAvatar.setAttribute('aria-expanded', 'false');
+                }
+            });
+            
+            // Add First Task Buttons
+            document.getElementById('add-first-task')?.addEventListener('click', openTaskModal);
+            document.getElementById('add-first-task-all')?.addEventListener('click', openTaskModal);
+        }
+
+        // Helper Functions
+        function getTimeOfDay() {
+            const hour = new Date().getHours();
+            if (hour < 12) return 'Morning';
+            if (hour < 18) return 'Afternoon';
+            return 'Evening';
+        }
+
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        // Toggle Functions
+        function toggleNotifications() {
+            app.user.preferences.notifications = !app.user.preferences.notifications;
+            
+            const toggles = [elements.notificationsToggle, elements.settingsNotificationsToggle];
+            toggles.forEach(toggle => {
+                if (toggle) {
+                    toggle.classList.toggle('active', app.user.preferences.notifications);
+                }
+            });
+            
+            saveUser();
+            showToastNotification(
+                app.user.preferences.notifications ? 'Notifications enabled' : 'Notifications disabled',
+                'info'
+            );
+        }
+
+        function toggleBrowserNotifications() {
+            app.user.preferences.browserNotifications = !app.user.preferences.browserNotifications;
+            
+            const toggles = [elements.browserNotificationsToggle, elements.settingsBrowserNotificationsToggle];
+            toggles.forEach(toggle => {
+                if (toggle) {
+                    toggle.classList.toggle('active', app.user.preferences.browserNotifications);
+                }
+            });
+            
+            if (app.user.preferences.browserNotifications) {
+                requestNotificationPermission().then(granted => {
+                    if (granted) {
+                        showToastNotification('Browser notifications enabled', 'success');
+                    } else {
+                        app.user.preferences.browserNotifications = false;
+                        toggles.forEach(toggle => {
+                            if (toggle) toggle.classList.remove('active');
+                        });
+                        showToastNotification('Browser notification permission denied', 'error');
+                    }
+                    saveUser();
+                });
+            } else {
+                saveUser();
+                showToastNotification('Browser notifications disabled', 'info');
+            }
+        }
+
+        function toggleDarkMode() {
+            app.user.preferences.darkMode = !app.user.preferences.darkMode;
+            elements.darkModeToggle?.classList.toggle('active');
+            
+            if (app.user.preferences.darkMode) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+            }
+            
+            saveUser();
+            showToastNotification(
+                app.user.preferences.darkMode ? 'Dark mode enabled' : 'Dark mode disabled',
+                'info'
+            );
+        }
+
+        function toggleHighContrast() {
+            app.user.preferences.highContrast = !app.user.preferences.highContrast;
+            elements.highContrastToggle?.classList.toggle('active');
+            
+            if (app.user.preferences.highContrast) {
+                document.documentElement.setAttribute('data-contrast', 'high');
+            } else {
+                document.documentElement.removeAttribute('data-contrast');
+            }
+            
+            saveUser();
+            showToastNotification(
+                app.user.preferences.highContrast ? 'High contrast enabled' : 'High contrast disabled',
+                'info'
+            );
+        }
+
+        function toggleFab() {
+            app.user.preferences.showFab = !app.user.preferences.showFab;
+            elements.fabToggle?.classList.toggle('active');
+            
+            if (app.user.preferences.showFab) {
+                elements.fab.style.display = 'flex';
+            } else {
+                elements.fab.style.display = 'none';
+            }
+            
+            saveUser();
+            showToastNotification(
+                app.user.preferences.showFab ? 'FAB shown' : 'FAB hidden',
+                'info'
+            );
+        }
+
+        function toggleSwipeGestures() {
+            app.user.preferences.swipeGestures = !app.user.preferences.swipeGestures;
+            elements.swipeToggle?.classList.toggle('active');
+            
+            if (app.user.preferences.swipeGestures) {
+                setupSwipeGestures();
+            } else {
+                removeSwipeGestures();
+            }
+            
+            saveUser();
+            showToastNotification(
+                app.user.preferences.swipeGestures ? 'Swipe gestures enabled' : 'Swipe gestures disabled',
+                'info'
+            );
+        }
+
+        // Show Page
+        function showPage(page) {
+            Object.values(elements.pages).forEach(p => p.style.display = 'none');
+            elements.pages[page].style.display = 'block';
+            
+            elements.navItems.forEach(item => {
+                item.classList.toggle('active', item.dataset.page === page);
+            });
+            
+            elements.mobileNavItems.forEach(item => {
+                item.classList.toggle('active', item.dataset.page === page);
+            });
+            
+            app.currentPage = page;
+            
+            if (page === 'dashboard') {
+                updateStats();
+                updateTodayTasks();
+                updateProgress();
+            } else if (page === 'tasks') {
+                updateAllTasks();
+            } else if (page === 'calendar') {
+                generateCalendar();
+            } else if (page === 'profile') {
+                updateProfileStats();
+            } else if (page === 'settings') {
+                // Initialize custom dropdowns in settings if not already done
+                setTimeout(() => {
+                    const settingsSelects = document.querySelectorAll('#settings-page .form-select');
+                    settingsSelects.forEach(select => {
+                        if (!app.customDropdowns.has(select)) {
+                            const dropdown = new CustomDropdown(select);
+                            app.customDropdowns.set(select, dropdown);
+                        }
+                    });
+                }, 100);
+                
+                if (elements.settingsNotificationSound) {
+                    elements.settingsNotificationSound.value = app.user.preferences.notificationSound;
+                    const dropdown = app.customDropdowns.get(elements.settingsNotificationSound);
+                    if (dropdown) {
+                        dropdown.setValue(app.user.preferences.notificationSound);
+                    }
+                }
+            }
+        }
+
+        // Update Current Date
+        function updateCurrentDate() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date').textContent = now.toLocaleDateString('en-US', options);
+        }
+
+        // Update Greeting
+        function updateGreeting() {
+            const greeting = `Good ${getTimeOfDay()}`;
+            document.getElementById('greeting').textContent = `${greeting}, ${app.user.name}`;
+        }
+
+        // Apply Preferences
+        function applyPreferences() {
+            if (app.user.preferences.darkMode) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                elements.darkModeToggle?.classList.add('active');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                elements.darkModeToggle?.classList.remove('active');
+            }
+            
+            if (app.user.preferences.highContrast) {
+                document.documentElement.setAttribute('data-contrast', 'high');
+                elements.highContrastToggle?.classList.add('active');
+            } else {
+                document.documentElement.removeAttribute('data-contrast');
+                elements.highContrastToggle?.classList.remove('active');
+            }
+            
+            const notificationToggles = [elements.notificationsToggle, elements.settingsNotificationsToggle];
+            notificationToggles.forEach(toggle => {
+                if (toggle) {
+                    toggle.classList.toggle('active', app.user.preferences.notifications);
+                }
+            });
+            
+            const browserNotificationToggles = [elements.browserNotificationsToggle, elements.settingsBrowserNotificationsToggle];
+            browserNotificationToggles.forEach(toggle => {
+                if (toggle) {
+                    toggle.classList.toggle('active', app.user.preferences.browserNotifications);
+                }
+            });
+            
+            if (app.user.preferences.showFab) {
+                elements.fab.style.display = 'flex';
+                elements.fabToggle?.classList.add('active');
+            } else {
+                elements.fab.style.display = 'none';
+                elements.fabToggle?.classList.remove('active');
+            }
+            
+            if (app.user.preferences.swipeGestures) {
+                elements.swipeToggle?.classList.add('active');
+                setupSwipeGestures();
+            } else {
+                elements.swipeToggle?.classList.remove('active');
+                removeSwipeGestures();
+            }
+            
+            // Update profile avatar
+            updateProfileImage(app.user.avatarUrl);
+        }
+
+        // Setup Swipe Gestures
+        function setupSwipeGestures() {
+            document.addEventListener('touchstart', handleTouchStart, { passive: true });
+            document.addEventListener('touchmove', handleTouchMove, { passive: true });
+            document.addEventListener('touchend', handleTouchEnd, { passive: true });
+        }
+
+        function removeSwipeGestures() {
+            document.removeEventListener('touchstart', handleTouchStart);
+            document.removeEventListener('touchmove', handleTouchMove);
+            document.removeEventListener('touchend', handleTouchEnd);
+        }
+
+        // Touch Handlers for Swipe Gestures
+        let touchStartX = 0;
+        let touchEndX = 0;
+        let currentTask = null;
+
+        function handleTouchStart(e) {
+            touchStartX = e.changedTouches[0].screenX;
+            const target = e.target;
+            currentTask = target.closest('.task-item');
+        }
+
+        function handleTouchMove(e) {
+            if (!currentTask) return;
+            
+            touchEndX = e.changedTouches[0].screenX;
+            const diff = touchStartX - touchEndX;
+            
+            if (Math.abs(diff) > 50) {
+                if (diff > 0) {
+                    currentTask.style.backgroundColor = 'var(--error)';
+                    currentTask.style.opacity = '0.7';
+                } else {
+                    currentTask.style.backgroundColor = 'var(--success)';
+                    currentTask.style.opacity = '0.7';
+                }
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (!currentTask) return;
+            
+            touchEndX = e.changedTouches[0].screenX;
+            const diff = touchStartX - touchEndX;
+            
+            currentTask.style.backgroundColor = '';
+            currentTask.style.opacity = '';
+            
+            if (Math.abs(diff) > 100) {
+                const taskId = currentTask.dataset.id;
+                if (diff > 0) {
+                    showConfirmModal('Are you sure you want to delete this task?', () => {
+                        deleteTaskById(taskId);
+                    });
+                } else {
+                    toggleTaskComplete(taskId);
+                }
+            }
+            
+            currentTask = null;
+        }
+
+        // Task Functions
+        function loadTasks() {
+            const tasks = localStorage.getItem('taskflow-tasks');
+            if (tasks) {
+                app.tasks = JSON.parse(tasks);
+            } else {
+                app.tasks = [
+                    {
+                        id: generateId(),
+                        title: 'Team Meeting',
+                        description: 'Weekly team sync',
+                        category: 'work',
+                        priority: 'medium',
+                        date: formatDate(new Date()),
+                        time: '10:00',
+                        recurrence: 'weekly',
+                        completed: false,
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        id: generateId(),
+                        title: 'Grocery Shopping',
+                        description: 'Buy fruits and vegetables',
+                        category: 'personal',
+                        priority: 'low',
+                        date: formatDate(new Date()),
+                        time: '18:00',
+                        recurrence: 'none',
+                        completed: false,
+                        createdAt: new Date().toISOString()
+                    },
+                    {
+                        id: generateId(),
+                        title: 'Project Deadline',
+                        description: 'Submit final project documents',
+                        category: 'work',
+                        priority: 'high',
+                        date: formatDate(new Date()),
+                        time: '15:00',
+                        recurrence: 'none',
+                        completed: false,
+                        createdAt: new Date().toISOString()
+                    }
+                ];
+                saveTasks();
+            }
+        }
+
+        function saveTasks() {
+            localStorage.setItem('taskflow-tasks', JSON.stringify(app.tasks));
+        }
+
+        function saveUser() {
+            localStorage.setItem('taskflow-user', JSON.stringify(app.user));
+        }
+
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substr(2);
+        }
+
+        function formatDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function openTaskModal(date = null) {
+            app.editingTaskId = null;
+            document.getElementById('modal-title').textContent = 'Add New Task';
+            document.getElementById('task-delete').style.display = 'none';
+            elements.taskForm.reset();
+            
+            const today = formatDate(new Date());
+            document.getElementById('task-date').min = today;
+            
+            if (date) {
+                document.getElementById('task-date').value = date;
+            }
+            
+            // Initialize custom dropdowns in modal
+            setTimeout(() => {
+                const modalSelects = document.querySelectorAll('#task-modal .form-select');
+                modalSelects.forEach(select => {
+                    if (!app.customDropdowns.has(select)) {
+                        const dropdown = new CustomDropdown(select);
+                        app.customDropdowns.set(select, dropdown);
+                    }
+                });
+            }, 100);
+            
+            elements.taskModal.classList.add('active');
+            document.getElementById('task-title').focus();
+        }
+
+        function closeTaskModal() {
+            elements.taskModal.classList.remove('active');
+            elements.taskForm.reset();
+            app.editingTaskId = null;
+        }
+
+        // FIXED: Calendar instant update after saving task
+        function saveTask(e) {
+            e.preventDefault();
+            
+            const title = document.getElementById('task-title').value.trim();
+            const date = document.getElementById('task-date').value;
+            
+            if (!title) {
+                document.getElementById('task-title').classList.add('error');
+                document.getElementById('task-title-error').textContent = 'Title is required';
+                return;
+            }
+            
+            if (!date) {
+                document.getElementById('task-date').classList.add('error');
+                document.getElementById('task-date-error').textContent = 'Date is required';
+                return;
+            }
+            
+            const taskDate = new Date(date);
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            
+            if (taskDate < today) {
+                document.getElementById('task-date').classList.add('error');
+                document.getElementById('task-date-error').textContent = 'Date cannot be in the past';
+                return;
+            }
+            
+            const task = {
+                id: app.editingTaskId || generateId(),
+                title,
+                description: document.getElementById('task-description').value.trim(),
+                category: document.getElementById('task-category').value,
+                priority: document.getElementById('task-priority').value,
+                date,
+                time: document.getElementById('task-time').value,
+                recurrence: document.getElementById('task-recurrence').value,
+                completed: false,
+                createdAt: app.editingTaskId ? 
+                    app.tasks.find(t => t.id === app.editingTaskId).createdAt : 
+                    new Date().toISOString()
+            };
+            
+            const isNew = !app.editingTaskId;
+            if (app.editingTaskId) {
+                const index = app.tasks.findIndex(t => t.id === app.editingTaskId);
+                app.tasks[index] = task;
+                
+                cancelTaskReminder(app.editingTaskId);
+                scheduleTaskReminder(task);
+                
+                showToastNotification('Task updated successfully', 'success');
+            } else {
+                app.tasks.push(task);
+                scheduleTaskReminder(task);
+                showToastNotification('Task created successfully! 🎉', 'success');
+            }
+            
+            saveTasks();
+            
+            updateStats();
+            updateTodayTasks();
+            updateAllTasks();
+            updateProgress();
+            generateCalendar();
+            
+            // FIXED: Update selected date panel if a date is selected
+            if (app.selectedDate) {
+                selectDate(app.selectedDate);
+            }
+            
+            closeTaskModal();
+            
+            if (app.user.preferences.browserNotifications) {
+                showBrowserNotification(
+                    'TaskFlow',
+                    isNew ? `New task created: ${task.title}` : `Task updated: ${task.title}`,
+                    task.id
+                );
+            }
+        }
+
+        function editTask(id) {
+            const task = app.tasks.find(t => t.id === id);
+            if (!task) return;
+            
+            app.editingTaskId = id;
+            document.getElementById('modal-title').textContent = 'Edit Task';
+            document.getElementById('task-delete').style.display = 'block';
+            
+            document.getElementById('task-title').value = task.title;
+            document.getElementById('task-description').value = task.description;
+            document.getElementById('task-category').value = task.category;
+            document.getElementById('task-priority').value = task.priority;
+            document.getElementById('task-date').value = task.date;
+            document.getElementById('task-time').value = task.time;
+            document.getElementById('task-recurrence').value = task.recurrence;
+            
+            const today = formatDate(new Date());
+            document.getElementById('task-date').min = today;
+            
+            // Update custom dropdowns with values
+            setTimeout(() => {
+                const modalSelects = document.querySelectorAll('#task-modal .form-select');
+                modalSelects.forEach(select => {
+                    const dropdown = app.customDropdowns.get(select);
+                    if (dropdown) {
+                        dropdown.setValue(select.value);
+                    }
+                });
+            }, 100);
+            
+            elements.taskModal.classList.add('active');
+            document.getElementById('task-title').focus();
+        }
+
+        function deleteTask() {
+            if (!app.editingTaskId) return;
+            
+            showConfirmModal('Are you sure you want to delete this task?', () => {
+                deleteTaskById(app.editingTaskId);
+                closeTaskModal();
+            });
+        }
+
+        function deleteTaskById(taskId) {
+            const task = app.tasks.find(t => t.id === taskId);
+            if (!task) return;
+            
+            cancelTaskReminder(taskId);
+            
+            app.tasks = app.tasks.filter(t => t.id !== taskId);
+            saveTasks();
+            
+            showToastNotification('Task deleted', 'info');
+            
+            updateStats();
+            updateTodayTasks();
+            updateAllTasks();
+            updateProgress();
+            generateCalendar();
+        }
+
+        // FIXED: Calendar task completion bug
+        function toggleTaskComplete(id) {
+            const task = app.tasks.find(t => t.id === id);
+            if (!task) return;
+            
+            const wasCompleted = task.completed;
+            task.completed = !task.completed;
+            
+            if (task.completed) {
+                cancelTaskReminder(id);
+                showToastNotification('Well done! Task completed 🎉', 'success');
+            } else {
+                scheduleTaskReminder(task);
+                showToastNotification('Task marked as incomplete', 'info');
+            }
+            
+            saveTasks();
+            updateStats();
+            updateTodayTasks();
+            updateAllTasks();
+            updateProgress();
+            
+            // FIXED: Always update calendar and selected date panel
+            generateCalendar();
+            if (app.currentPage === 'calendar' && app.selectedDate) {
+                selectDate(app.selectedDate);
+            }
+        }
+
+        function updateStats() {
+            const today = formatDate(new Date());
+            
+            const planned = app.tasks.filter(t => !t.completed && new Date(t.date) > new Date(today)).length;
+            const todayTasks = app.tasks.filter(t => t.date === today && !t.completed).length;
+            const overdue = app.tasks.filter(t => !t.completed && new Date(t.date) < new Date(today)).length;
+            const completed = app.tasks.filter(t => t.completed).length;
+            
+            document.getElementById('planned-count').textContent = planned;
+            document.getElementById('today-count').textContent = todayTasks;
+            document.getElementById('overdue-count').textContent = overdue;
+            document.getElementById('completed-count').textContent = completed;
+        }
+
+        function updateTodayTasks() {
+            const today = formatDate(new Date());
+            const todayTasks = app.tasks.filter(t => t.date === today);
+            
+            const container = document.getElementById('today-tasks');
+            const emptyState = document.getElementById('today-tasks-empty');
+            
+            container.innerHTML = '';
+            
+            if (todayTasks.length === 0) {
+                container.style.display = 'none';
+                emptyState.style.display = 'flex';
+            } else {
+                container.style.display = 'block';
+                emptyState.style.display = 'none';
+                
+                todayTasks.forEach(task => {
+                    const taskEl = createTaskElement(task, true, true); // Dashboard tasks with actions
+                    container.appendChild(taskEl);
+                });
+            }
+        }
+
+        function updateAllTasks() {
+            const container = document.getElementById('all-tasks');
+            const emptyState = document.getElementById('all-tasks-empty');
+            
+            container.innerHTML = '';
+            
+            let filteredTasks = [...app.tasks];
+            
+            const activeTab = document.querySelector('.tab.active');
+            if (activeTab) {
+                const filter = activeTab.dataset.filter;
+                const today = formatDate(new Date());
+                
+                if (filter === 'today') {
+                    filteredTasks = filteredTasks.filter(t => t.date === today);
+                } else if (filter === 'overdue') {
+                    filteredTasks = filteredTasks.filter(t => !t.completed && new Date(t.date) < new Date(today));
+                } else if (filter === 'completed') {
+                    filteredTasks = filteredTasks.filter(t => t.completed);
+                }
+            }
+            
+            const searchTerm = elements.taskSearch.value.toLowerCase();
+            if (searchTerm) {
+                filteredTasks = filteredTasks.filter(t => 
+                    t.title.toLowerCase().includes(searchTerm) || 
+                    t.description.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            const categoryFilter = elements.categoryFilter.value;
+            if (categoryFilter !== 'all') {
+                filteredTasks = filteredTasks.filter(t => t.category === categoryFilter);
+            }
+            
+            const sortBy = elements.sortTasks.value;
+            if (sortBy === 'priority') {
+                const priorityOrder = { high: 0, medium: 1, low: 2 };
+                filteredTasks.sort((a, b) => priorityOrder[a.priority] - priorityOrder[b.priority]);
+            } else if (sortBy === 'deadline') {
+                filteredTasks.sort((a, b) => new Date(a.date) - new Date(b.date));
+            } else if (sortBy === 'alphabetical') {
+                filteredTasks.sort((a, b) => a.title.localeCompare(b.title));
+            }
+            
+            if (filteredTasks.length === 0) {
+                container.style.display = 'none';
+                emptyState.style.display = 'flex';
+            } else {
+                container.style.display = 'block';
+                emptyState.style.display = 'none';
+                
+                filteredTasks.forEach(task => {
+                    const taskEl = createTaskElement(task, true, false); // Tasks page
+                    container.appendChild(taskEl);
+                });
+            }
+        }
+
+        // Enhanced: createTaskElement with showActions for dashboard tasks
+        function createTaskElement(task, showActions = false, isDashboard = false) {
+            const taskEl = document.createElement('div');
+            taskEl.className = `task-item ${task.completed ? 'completed' : ''} fade-in`;
+            taskEl.dataset.id = task.id;
+            taskEl.draggable = showActions;
+            
+            const checkbox = document.createElement('div');
+            checkbox.className = `task-checkbox ${task.completed ? 'checked' : ''}`;
+            checkbox.setAttribute('role', 'checkbox');
+            checkbox.setAttribute('aria-checked', task.completed);
+            checkbox.setAttribute('tabindex', '0');
+            
+            if (task.completed) {
+                checkbox.innerHTML = '<i class="fas fa-check"></i>';
+            }
+            
+            checkbox.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleTaskComplete(task.id);
+            });
+            
+            checkbox.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    toggleTaskComplete(task.id);
+                }
+            });
+            
+            const content = document.createElement('div');
+            content.className = 'task-content';
+            
+            const title = document.createElement('div');
+            title.className = 'task-title';
+            title.textContent = task.title;
+            
+            const meta = document.createElement('div');
+            meta.className = 'task-meta';
+            
+            const category = document.createElement('span');
+            category.className = 'task-category';
+            category.textContent = task.category;
+            
+            switch (task.category) {
+                case 'work':
+                    category.style.backgroundColor = 'var(--lavender)';
+                    break;
+                case 'personal':
+                    category.style.backgroundColor = 'var(--mint)';
+                    break;
+                case 'health':
+                    category.style.backgroundColor = 'var(--peach)';
+                    break;
+                default:
+                    category.style.backgroundColor = 'var(--beige)';
+            }
+            
+            const priority = document.createElement('span');
+            priority.className = `priority-dot priority-${task.priority}`;
+            priority.setAttribute('aria-label', `${task.priority} priority`);
+            
+            const time = document.createElement('span');
+            if (task.time) {
+                time.textContent = task.time;
+            }
+            
+            meta.appendChild(category);
+            meta.appendChild(priority);
+            meta.appendChild(time);
+            
+            content.appendChild(title);
+            content.appendChild(meta);
+            
+            const actions = document.createElement('div');
+            actions.className = 'task-actions';
+            
+            if (showActions) {
+                const editBtn = document.createElement('div');
+                editBtn.className = 'task-action-btn';
+                editBtn.innerHTML = '<i class="fas fa-edit"></i>';
+                editBtn.setAttribute('aria-label', 'Edit task');
+                editBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    editTask(task.id);
+                });
+                
+                const deleteBtn = document.createElement('div');
+                deleteBtn.className = 'task-action-btn';
+                deleteBtn.innerHTML = '<i class="fas fa-trash"></i>';
+                deleteBtn.setAttribute('aria-label', 'Delete task');
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    showConfirmModal('Are you sure you want to delete this task?', () => {
+                        deleteTaskById(task.id);
+                    });
+                });
+                
+                actions.appendChild(editBtn);
+                actions.appendChild(deleteBtn);
+            }
+            
+            taskEl.appendChild(checkbox);
+            taskEl.appendChild(content);
+            taskEl.appendChild(actions);
+            
+            if (showActions) {
+                taskEl.addEventListener('dragstart', handleDragStart);
+                taskEl.addEventListener('dragover', handleDragOver);
+                taskEl.addEventListener('drop', handleDrop);
+                taskEl.addEventListener('dragend', handleDragEnd);
+            }
+            
+            if (isDashboard) {
+                taskEl.addEventListener('click', (e) => {
+                    if (!e.target.closest('.task-checkbox') && !e.target.closest('.task-action-btn')) {
+                        toggleTaskComplete(task.id);
+                    }
+                });
+            }
+            
+            return taskEl;
+        }
+
+        function filterTasks() {
+            updateAllTasks();
+        }
+
+        function sortTasks() {
+            updateAllTasks();
+        }
+
+        // Drag and Drop
+        let draggedElement = null;
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            
+            e.dataTransfer.dropEffect = 'move';
+            this.classList.add('drag-over');
+            return false;
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+            
+            if (draggedElement !== this) {
+                const draggedId = draggedElement.dataset.id;
+                const targetId = this.dataset.id;
+                
+                const draggedIndex = app.tasks.findIndex(t => t.id === draggedId);
+                const targetIndex = app.tasks.findIndex(t => t.id === targetId);
+                
+                if (draggedIndex !== -1 && targetIndex !== -1) {
+                    const draggedTask = app.tasks[draggedIndex];
+                    app.tasks.splice(draggedIndex, 1);
+                    app.tasks.splice(targetIndex, 0, draggedTask);
+                    
+                    saveTasks();
+                    updateAllTasks();
+                    showToastNotification('Task order updated', 'info');
+                }
+            }
+            
+            return false;
+        }
+
+        function handleDragEnd(e) {
+            const taskItems = document.querySelectorAll('.task-item');
+            taskItems.forEach(item => {
+                item.classList.remove('dragging');
+                item.classList.remove('drag-over');
+            });
+        }
+
+        // Progress Tracker
+        function updateProgress() {
+            const today = formatDate(new Date());
+            const todayTasks = app.tasks.filter(t => t.date === today);
+            const completedTasks = todayTasks.filter(t => t.completed).length;
+            const totalTasks = todayTasks.length;
+            
+            const percentage = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
+            
+            const progressCircle = document.querySelector('.progress-circle-fill');
+            const progressText = document.querySelector('.progress-text');
+            
+            const circumference = 2 * Math.PI * 65;
+            const offset = circumference - (percentage / 100) * circumference;
+            
+            progressCircle.style.strokeDashoffset = offset;
+            progressText.textContent = `${percentage}%`;
+        }
+
+        // Calendar
+        function generateCalendar() {
+            const year = app.calendarDate.getFullYear();
+            const month = app.calendarDate.getMonth();
+            
+            const monthNames = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+            elements.calendarMonthYear.textContent = `${monthNames[month]} ${year}`;
+            
+            elements.calendarGrid.innerHTML = '';
+            
+            const dayHeaders = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            dayHeaders.forEach(day => {
+                const dayEl = document.createElement('div');
+                dayEl.className = 'calendar-day-header';
+                dayEl.textContent = day;
+                elements.calendarGrid.appendChild(dayEl);
+            });
+            
+            const firstDay = new Date(year, month, 1).getDay();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            const today = new Date();
+            const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month;
+            const currentDay = today.getDate();
+            
+            for (let i = 0; i < firstDay; i++) {
+                const emptyEl = document.createElement('div');
+                elements.calendarGrid.appendChild(emptyEl);
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayEl = document.createElement('div');
+                dayEl.className = 'calendar-day';
+                dayEl.textContent = day;
+                
+                const dateStr = formatDate(new Date(year, month, day));
+                dayEl.dataset.date = dateStr;
+                
+                if (isCurrentMonth && day === currentDay) {
+                    dayEl.classList.add('today');
+                }
+                
+                const dayDate = new Date(year, month, day);
+                if (dayDate < today && !(isCurrentMonth && day === currentDay)) {
+                    dayEl.classList.add('disabled');
+                } else {
+                    dayEl.addEventListener('click', () => selectDate(dateStr));
+                }
+                
+                const tasksForDay = app.tasks.filter(t => t.date === dateStr);
+                if (tasksForDay.length > 0) {
+                    const dotsContainer = document.createElement('div');
+                    dotsContainer.className = 'task-dots';
+                    
+                    const maxDots = Math.min(tasksForDay.length, 3);
+                    for (let i = 0; i < maxDots; i++) {
+                        const dot = document.createElement('div');
+                        dot.className = 'task-dot';
+                        
+                        const task = tasksForDay[i];
+                        if (task.priority === 'high') {
+                            dot.style.backgroundColor = 'var(--error)';
+                        } else if (task.priority === 'medium') {
+                            dot.style.backgroundColor = 'var(--warning)';
+                        } else {
+                            dot.style.backgroundColor = 'var(--success)';
+                        }
+                        
+                        dotsContainer.appendChild(dot);
+                    }
+                    
+                    dayEl.appendChild(dotsContainer);
+                }
+                
+                elements.calendarGrid.appendChild(dayEl);
+            }
+        }
+
+        function selectDate(dateStr) {
+            document.querySelectorAll('.calendar-day.selected').forEach(day => {
+                day.classList.remove('selected');
+            });
+            
+            const dayEl = document.querySelector(`.calendar-day[data-date="${dateStr}"]`);
+            if (dayEl) {
+                dayEl.classList.add('selected');
+            }
+            
+            app.selectedDate = dateStr;
+            
+            elements.calendarSidePanel.classList.add('active');
+            
+            const date = new Date(dateStr);
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            elements.selectedDateEl.textContent = date.toLocaleDateString('en-US', options);
+            
+            const tasksForDate = app.tasks.filter(t => t.date === dateStr);
+            elements.calendarTasks.innerHTML = '';
+            
+            if (tasksForDate.length === 0) {
+                elements.calendarTasks.innerHTML = '<p style="text-align: center; color: var(--text-secondary);">No tasks for this date</p>';
+            } else {
+                tasksForDate.forEach(task => {
+                    const taskEl = createTaskElement(task, false, false);
+                    // FIXED: Add click handler for calendar tasks
+                    taskEl.addEventListener('click', (e) => {
+                        if (!e.target.closest('.task-checkbox') && !e.target.closest('.task-action-btn')) {
+                            toggleTaskComplete(task.id);
+                        }
+                    });
+                    elements.calendarTasks.appendChild(taskEl);
+                });
+            }
+            
+            const today = formatDate(new Date());
+            if (dateStr < today) {
+                elements.addTaskToDate.style.display = 'none';
+            } else {
+                elements.addTaskToDate.style.display = 'block';
+            }
+        }
+
+        // Profile Stats
+        function updateProfileStats() {
+            const completed = app.tasks.filter(t => t.completed).length;
+            document.getElementById('total-completed').textContent = completed;
+            
+            document.getElementById('longest-streak').textContent = '7';
+            
+            const categoryCount = {};
+            app.tasks.forEach(task => {
+                categoryCount[task.category] = (categoryCount[task.category] || 0) + 1;
+            });
+            
+            let mostFrequent = 'None';
+            let maxCount = 0;
+            
+            Object.entries(categoryCount).forEach(([category, count]) => {
+                if (count > maxCount) {
+                    maxCount = count;
+                    mostFrequent = category.charAt(0).toUpperCase() + category.slice(1);
+                }
+            });
+            
+            document.getElementById('favorite-category').textContent = mostFrequent;
+        }
+
+        // Data Management
+        function exportTasksData() {
+            const data = {
+                tasks: app.tasks,
+                notifications: app.notifications,
+                user: app.user,
+                exportedAt: new Date().toISOString()
+            };
+            
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+            
+            const exportFileDefaultName = `taskflow-backup-${formatDate(new Date())}.json`;
+            
+            const linkElement = document.createElement('a');
+            linkElement.setAttribute('href', dataUri);
+            linkElement.setAttribute('download', exportFileDefaultName);
+            linkElement.click();
+            
+            showToastNotification('Tasks exported successfully', 'success');
+        }
+
+        function importTasksData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const importedData = JSON.parse(event.target.result);
+                    
+                    if (Array.isArray(importedData.tasks)) {
+                        importedData.tasks.forEach(importedTask => {
+                            const existingIndex = app.tasks.findIndex(t => t.id === importedTask.id);
+                            if (existingIndex === -1) {
+                                app.tasks.push(importedTask);
+                            }
+                        });
+                        
+                        saveTasks();
+                        rescheduleAllReminders();
+                    }
+                    
+                    if (Array.isArray(importedData.notifications)) {
+                        importedData.notifications.forEach(importedNotification => {
+                            const existingIndex = app.notifications.findIndex(n => n.id === importedNotification.id);
+                            if (existingIndex === -1) {
+                                app.notifications.push(importedNotification);
+                            }
+                        });
+                        
+                        if (app.notifications.length > 20) {
+                            app.notifications = app.notifications.slice(0, 20);
+                        }
+                        
+                        saveNotifications();
+                        updateNotificationBell();
+                        updateNotificationDropdown();
+                    }
+                    
+                    updateStats();
+                    updateTodayTasks();
+                    updateAllTasks();
+                    updateProgress();
+                    generateCalendar();
+                    
+                    showToastNotification('Tasks imported successfully', 'success');
+                } catch (error) {
+                    console.error('Import error:', error);
+                    showToastNotification('Error importing tasks', 'error');
+                }
+            };
+            
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function clearAllTasks() {
+            app.reminderTimeouts.forEach(timeoutIds => {
+                timeoutIds.forEach(timeoutId => clearTimeout(timeoutId));
+            });
+            app.reminderTimeouts.clear();
+            
+            app.tasks = [];
+            saveTasks();
+            
+            updateStats();
+            updateTodayTasks();
+            updateAllTasks();
+            updateProgress();
+            generateCalendar();
+            
+            showToastNotification('All tasks have been cleared', 'success');
+        }
+
+        // Modals
+        function showConfirmModal(message, onConfirm) {
+            document.getElementById('confirm-message').textContent = message;
+            elements.confirmModal.classList.add('active');
+            
+            const confirmBtn = document.getElementById('confirm-ok');
+            confirmBtn.onclick = () => {
+                onConfirm();
+                closeConfirmModal();
+            };
+        }
+
+        function closeConfirmModal() {
+            elements.confirmModal.classList.remove('active');
+        }
+
+        // Initialize app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
